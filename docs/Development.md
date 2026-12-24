@@ -1,0 +1,55 @@
+# Building and releasing LoveNPC
+
+## Quick build
+
+Use Windows x64 and PowerShell 7.2+. For automatic compiler setup use Python 3.11+ x64 with pip. The public VISE 0.9.5 C header and a generated speech lookup are checked in. Compilation and the offline tests need no GTA VI installation.
+
+```powershell
+.\Setup.ps1 -BuildOnly
+.\Setup.ps1 -BuildOnly -Zig 'D:\Tools\zig.exe'
+```
+
+The first command caches a SHA-256 pinned Zig 0.14.1 wheel under `build/`. The second is an alternative for an existing Zig 0.14.1 installation. Both produce `build/LoveNPC.asi` after the mock VISE host loads and tests the DLL. Close the game and VODKA before installing from source.
+
+```powershell
+.\Setup.ps1 -Runner 'D:\VODKA'
+.\installer\Install.ps1 -Runner 'D:\VODKA' -Check
+```
+
+For an update, supply `-Update` with `-Runner`. The installer checks the runner bundle and keeps the previous file alongside the plugin with a unique .bak suffix. A matching installation is left alone.
+
+## Release checklist · 发布流程
+
+1. 在独立 LoveNPC Git 仓库修改 `VERSION`，同步两份 README 的版本与文件名，添加 `docs/releases/v<版本>.md`。新文件需核对 `tools/release.py` 的源码清单。提交前用 `git status` 和 `git diff --cached` 核对范围。
+2. 在干净的提交上运行以下命令。需要 Git、Python、PowerShell 7.2+ 和 Windows 自带的 Windows PowerShell 5.1。已有编译器可传 `-Zig`。
+
+```powershell
+.\Release.ps1
+```
+
+3. 查看 `dist/releases/v<版本>/`。将 `Release-Notes.md` 的内容用作发布正文，附件选择 Windows-x64 ZIP、source ZIP 和 `SHA256SUMS.txt`。两个包应在同一个 Release 提供。旧版本输出和本机工具都不属于附件。
+4. 实机检查自由活动、任务、过场、热加载和两个快捷键。核对最终安装的版本与日志。确认发布时再将对应提交标记为 `v<版本>`。
+
+The script reads tracked files from HEAD, checks the exact source allowlist and assembles a stable source ZIP. It extracts that ZIP, checks the coverage report and selected takes, runs the compiler and DLL tests, then builds the player ZIP. It loads the packaged ASI again and tests Windows PowerShell installation, repeated installation, backup, upgrade and rejection of a corrupt package in a temporary runner. Both archives are verified before the output directory appears. Identical re-runs are allowed. Different files for the same version are preserved and the build stops. Move an unpublished draft aside or increment VERSION.
+
+GitHub Actions runs the same command on Windows and attaches the result to the workflow run. Download and extract the artifact before selecting the release attachments. The workflow has read-only repository permissions. It does not publish a release. A tag build verifies the tag against VERSION.
+
+## Editing the catalog
+
+- `data/Contexts.tsv` groups whole reaction IDs. Only the road group prefers car compliments. Incoming text and take numbers never decide whether a reaction is eligible.
+- `data/Picks.tsv` records voice, target context, one-based take, pool and subtitle key. The generator verifies the selected recording against the speaker’s dictionary. Every eligible voice needs a general response.
+- `src/Catalog.inc` and `Coverage.tsv` are generated together. To change the inputs, use a local 1.0.2.1 Ped index, the matching decoded Simplified Chinese dictionaries and a folder containing your local NPC-Voices.tsv and NPC-Named.tsv. The first column of each table is a hexadecimal ID. The name table also supplies the English context name and Chinese description. Keep game data outside the repo.
+
+```powershell
+python -B -X utf8 tools/catalog.py 'D:\Local\zh' --core 'D:\Local\ped-index.bin' --named 'D:\Local\Ped-Only'
+python -B -X utf8 -m unittest discover -s tests -v
+.\Setup.ps1 -BuildOnly
+```
+
+Review any changed counts in both test suites against the source inputs. The 0.2.0 fixtures cover 704 banks, 402 eligible voices, 677 contexts and 113,524 valid combinations. The tests simulate selection and state transitions. They cannot check the final game mix.
+
+## Diagnostics
+
+Search `vise.log` for `LoveNPC`. Only `scope=free-roam` permits substitution. The script samples the mission and cutscene flags each frame. A missing result gives `scope=unavailable`. Internal population types 3–5 and a civilian bank are both required. Unknown or scripted entity types pass through.
+
+With Ctrl + F8 enabled, `selected` means the engine accepted the new request. `unmatched` includes normal dialogue, `special` covers direct audio or mismatched voice requests, `off` means Ctrl + F7 disabled replacement, `no-line` means no candidate, and `rejected` restores the source context and take. The version and selector guards disable the plugin for an unsupported game image or occupied hook.
