@@ -2,23 +2,11 @@
 
 GTA VI Story Mode · [简体中文](README.zh-CN.md) · [Release notes](docs/releases/v0.2.1.md)
 
-> **Vice City spent $38 million on a cure for road rage.**<br>
-> The mayor’s brother-in-law got $37,990,000.<br>
-> That left us just enough to fix the dialogue.
+> **“Nice car. You’ve got great taste.”**
+>
+> — The guy you just pulled out of it
 
-You walk up the hood of a convertible and plant both feet on the windshield. The driver takes off his sunglasses, looks you dead in the eye and draws a deep breath.
-
-You’ve lived in Vice City long enough to know what he’s about to say about your mother.
-
-He tells you how good you look.
-
-**Then he turns left. You keep going straight.**
-
----
-
-In GTA VI free roam, this mod swaps insults, threats and screams from everyday pedestrians and drivers for compliments, thank-yous and the occasional declaration of love. Every line comes from the same NPC’s original voice bank. Road rage gets first dibs on car compliments.
-
-The city ordinance covers language only. People can still swing at you, call the cops or floor it.
+In GTA VI free roam, pedestrians and drivers who’d normally curse you out might compliment you, thank you or tell you they love you. They keep their original voices. They can still chase you down and kick your ass.
 
 ## Install
 
@@ -32,7 +20,7 @@ Requires Windows x64, GTA VI **1.0.2.1** story mode, [VODKA](https://github.com/
 
 For manual installation, move any older version aside and copy `plugins/NPCInsultsToCompliments.asi` into VODKA’s `plugins` folder. To uninstall, close the game and runner and remove that ASI. To roll back, restore the chosen backup by removing everything after `.asi` in its filename.
 
-## Bring back the real Vice City
+## Controls
 
 | Shortcut | Function | Default |
 | --- | --- | --- |
@@ -41,7 +29,7 @@ For manual installation, move any older version aside and copy `plugins/NPCInsul
 
 For updates using the same filename, **F4 → Extensions & Custom Menus → Reload Eligible Plugins** reloads all eligible plugins and resets the switches. Wait for other mods to finish what they’re doing.
 
-## Fine print
+## What changes
 
 - [677 reaction categories](Coverage.tsv) across 402 civilian voices cover road rage, insults, refusals, threats, panic, pain and pleas for mercy. Entire categories change, including milder variations.
 - Replacement pauses during missions and cutscenes. Population types and voice-bank checks identify civilians. Shared voices can lead to mistakes.
