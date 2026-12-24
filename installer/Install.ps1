@@ -2,6 +2,12 @@
 [CmdletBinding()]
 param([string]$Runner, [switch]$Update, [switch]$Check)
 $ErrorActionPreference = 'Stop'
+function Get-LoveNpcDigest([string]$Path) {
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        return [BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($Path))).Replace('-','')
+    } finally { $sha.Dispose() }
+}
 if (!$Runner) { $Runner = (Read-Host 'VODKA folder containing vodka.exe').Trim().Trim('"') }
 if ([string]::IsNullOrWhiteSpace($Runner)) { throw 'Choose your VODKA folder.' }
 $root = (Get-Item -LiteralPath $Runner -ErrorAction Stop).FullName
@@ -20,10 +26,10 @@ $package = Split-Path -Parent $PSScriptRoot
 $src = Join-Path $package 'plugins/LoveNPC.asi'
 if (Test-Path -LiteralPath (Join-Path $package 'src/LoveNPC.cpp') -PathType Leaf) {
     $src = Join-Path $package 'build/LoveNPC.asi'
-    $expected = (Get-FileHash -LiteralPath $src).Hash
+    $expected = (Get-LoveNpcDigest $src)
 } else {
     $expected = (Get-Content -LiteralPath "$src.sha256" -Raw).Trim()
-    if ($expected -notmatch '^[a-f0-9]{64}$' -or (Get-FileHash -LiteralPath $src).Hash -ne $expected) {
+    if ($expected -notmatch '^[a-f0-9]{64}$' -or (Get-LoveNpcDigest $src) -ne $expected) {
         throw 'Package checksum mismatch. Extract a fresh ZIP.'
     }
 }
@@ -33,7 +39,7 @@ if ($exists) {
     if ($file.PSIsContainer -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
         throw 'Expected a regular LoveNPC.asi file.'
     }
-    if ((Get-FileHash -LiteralPath $dest).Hash -eq $expected) { Write-Host 'LoveNPC matches this package.'; return }
+    if ((Get-LoveNpcDigest $dest) -eq $expected) { Write-Host 'LoveNPC matches this package.'; return }
 }
 if ($Check) { throw 'LoveNPC is missing or differs from this package.' }
 if ($exists -and !$Update) {
@@ -47,14 +53,14 @@ $stage = "$dest.$id.tmp"
 $backup = "$dest.$id.bak"
 try {
     [IO.File]::Copy($src,$stage)
-    if ((Get-FileHash -LiteralPath $stage).Hash -ne $expected) { throw 'Copy failed verification.' }
+    if ((Get-LoveNpcDigest $stage) -ne $expected) { throw 'Copy failed verification.' }
     if ($exists) {
         [IO.File]::Replace($stage,$dest,$backup)
         Write-Host "Backup saved to $backup"
     } else {
         [IO.File]::Move($stage,$dest)
     }
-    if ((Get-FileHash -LiteralPath $dest).Hash -ne $expected) { throw "Verify the installed file at $dest" }
+    if ((Get-LoveNpcDigest $dest) -ne $expected) { throw "Verify the installed file at $dest" }
     Write-Host "Installed $dest"
 } finally {
     if (Test-Path -LiteralPath $stage -PathType Leaf) { Remove-Item -LiteralPath $stage }

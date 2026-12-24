@@ -36,6 +36,6 @@ Copy-Item -LiteralPath $Package -Destination $copy -Recurse
 $install = Join-Path $copy 'installer/Install.ps1'
 Set-Content -LiteralPath "$copy/plugins/LoveNPC.asi" -Value 'broken'
 Expect-Refusal { & $install -Runner $runner -Update } 'checksum mismatch'
-if ((Get-FileHash -LiteralPath $dest).Hash -ne (Get-Content -LiteralPath "$Package/plugins/LoveNPC.asi.sha256")) { throw 'Unexpected change' }
+& "$Package/installer/Install.ps1" -Runner $runner -Check
 if ((Get-Item -LiteralPath "$runner/plugins/other.asi").Length -ne 0) { throw 'Unrelated file changed' }
 Write-Host 'PASS installation, validation, backup, update and corrupt package refusal'
