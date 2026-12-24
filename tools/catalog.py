@@ -1,4 +1,4 @@
-"""Build LoveNPC's static lookup from local Ped data and simplified Chinese subtitles."""
+"""Build NPC Insults to Compliments's static lookup from local Ped data and simplified Chinese subtitles."""
 import argparse
 import csv
 import json

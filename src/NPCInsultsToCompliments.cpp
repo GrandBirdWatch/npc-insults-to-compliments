@@ -3,7 +3,7 @@
 #include <atomic>
 #include <iterator>
 
-namespace love {
+namespace reactions {
 #include "Catalog.inc"
 
 static_assert(std::size(negative) <= 64*std::size(banks[0].mask));
@@ -170,18 +170,18 @@ static void run() {
         freeRoam.store(scope==Scope::FreeRoam,std::memory_order_relaxed);
         if (initial || previous!=scope) {
             switch (scope) {
-                case Scope::FreeRoam: logLine("LoveNPC scope=free-roam"); break;
-                case Scope::Mission: logLine("LoveNPC scope=mission"); break;
-                case Scope::Cutscene: logLine("LoveNPC scope=cutscene"); break;
-                case Scope::Unknown: logLine("LoveNPC scope=unavailable"); break;
+                case Scope::FreeRoam: logLine("NPC Insults to Compliments scope=free-roam"); break;
+                case Scope::Mission: logLine("NPC Insults to Compliments scope=mission"); break;
+                case Scope::Cutscene: logLine("NPC Insults to Compliments scope=cutscene"); break;
+                case Scope::Unknown: logLine("NPC Insults to Compliments scope=unavailable"); break;
             }
             previous=scope;
             initial=false;
         }
         const auto on=enabled.load(), dbg=debug.load();
-        if (on!=wasOn) notice(on?"LoveNPC  语音替换已开启":"LoveNPC  语音替换已关闭");
+        if (on!=wasOn) notice(on?"NPC Insults to Compliments  语音替换已开启":"NPC Insults to Compliments  语音替换已关闭");
         if (dbg!=wasDebug) {
-            notice(dbg?"LoveNPC  调试已开启":"LoveNPC  调试已关闭");
+            notice(dbg?"NPC Insults to Compliments  调试已开启":"NPC Insults to Compliments  调试已关闭");
         }
         wasOn=on; wasDebug=dbg;
         Event batch[std::size(pending)];
@@ -192,33 +192,33 @@ static void run() {
             const char *from=e.input>=0 ? negative[e.input].name : "-";
             const char *to=e.output>=0 ? takes[e.output].name : "-";
             char line[280];
-            std::snprintf(line,sizeof line,"LoveNPC %s voice=%08X source=%08X %s target=%08X %s take=%u",
+            std::snprintf(line,sizeof line,"NPC Insults to Compliments %s voice=%08X source=%08X %s target=%08X %s take=%u",
                 reason[e.result],e.voice,e.source,from,e.output>=0?takes[e.output].id:0,to,e.variation);
             logLine(line);
         }
         unsigned lost=dropped.exchange(0);
         if (dbg && lost) {
             char msg[96];
-            std::snprintf(msg,sizeof msg,"LoveNPC debug: %u records dropped",lost);
+            std::snprintf(msg,sizeof msg,"NPC Insults to Compliments debug: %u records dropped",lost);
             logLine(msg);
         }
         scriptWait(0);
     }
 }
-} // namespace love
+} // namespace reactions
 
 VISE_PLUGIN_ENTRY(const vise_host_api_v1 *host, vise_plugin_info_v1 *info) {
-    love::seed.store(GetTickCount());
-    auto status=game::start(host,info,"LoveNPC",LOVENPC_VERSION,{game::script<love::run>},love::keyboard);
+    reactions::seed.store(GetTickCount());
+    auto status=game::start(host,info,"NPC Insults to Compliments",MOD_VERSION,{game::script<reactions::run>},reactions::keyboard);
     if (status!=VISE_OK) return status;
-    if (!hookInstall(reinterpret_cast<void *>(game::image.base_address+love::selectorRva),
-                     reinterpret_cast<void *>(love::selectSpeech),&love::original,
-                     love::entryBytes,sizeof love::entryBytes)) {
-        logLine("LoveNPC: incompatible or occupied speech selector. No replacements.");
+    if (!hookInstall(reinterpret_cast<void *>(game::image.base_address+reactions::selectorRva),
+                     reinterpret_cast<void *>(reactions::selectSpeech),&reactions::original,
+                     reactions::entryBytes,sizeof reactions::entryBytes)) {
+        logLine("NPC Insults to Compliments: incompatible or occupied speech selector. No replacements.");
         return VISE_ERR_NOT_SUPPORTED;
     }
-    char msg[128];
-    std::snprintf(msg,sizeof msg,"LoveNPC " LOVENPC_VERSION " ready | %zu contexts | %zu takes | Ctrl+F7 replacement ON | Ctrl+F8 debug OFF",std::size(love::negative),std::size(love::takes));
+    char msg[192];
+    std::snprintf(msg,sizeof msg,"NPC Insults to Compliments " MOD_VERSION " ready | %zu contexts | %zu takes | Ctrl+F7 replacement ON | Ctrl+F8 debug OFF",std::size(reactions::negative),std::size(reactions::takes));
     logLine(msg);
     return VISE_OK;
 }

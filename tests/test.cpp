@@ -22,6 +22,10 @@ static void population(unsigned pop) {
 }
 static bool original(void *,uint8_t *) { return !reject || ++calls>1; }
 static void WINAPI worker(void *) { script(nullptr); }
+static bool startsWith(vise_str_view_t text, const char *prefix) {
+    const auto n=std::strlen(prefix);
+    return text.len>=n && !std::memcmp(text.data,prefix,n);
+}
 static vise_host_api_v1 fakeHost() {
     vise_host_api_v1 h{};
     h.size=sizeof h; h.abi_major=VISE_ABI_MAJOR; h.abi_minor=VISE_ABI_MINOR;
@@ -33,8 +37,8 @@ static vise_host_api_v1 fakeHost() {
         return VISE_OK;
     };
     h.log=[](void*,vise_log_level_t,vise_str_view_t s) {
-        if (s.len>=16 && !std::memcmp(s.data,"LoveNPC selected",16)) ++events;
-        if (s.len>=17 && !std::memcmp(s.data,"LoveNPC unmatched",17)) ++unmatched;
+        if (startsWith(s,"NPC Insults to Compliments selected")) ++events;
+        if (startsWith(s,"NPC Insults to Compliments unmatched")) ++unmatched;
     };
     h.register_key=[](void*,vise_key_fn f,void*,vise_handle_t*){ key=f; return VISE_OK; };
     h.register_script=[](void*,vise_script_fn f,void*,vise_handle_t*){ script=f;return VISE_OK; };
@@ -82,7 +86,8 @@ int wmain(int argc,wchar_t **argv) {
     wrongBuild=true;assert(init(&h,&info)==VISE_ERR_NOT_SUPPORTED && !speech);
     wrongBuild=false;blocked=true;assert(init(&h,&info)==VISE_ERR_NOT_SUPPORTED && !speech);
     blocked=false;assert(init(&h,&info)==VISE_OK && speech && key && script);
-    assert(info.version.len==std::strlen(LOVENPC_VERSION) && !std::memcmp(info.version.data,LOVENPC_VERSION,info.version.len));
+    assert(startsWith(info.name,"NPC Insults to Compliments") && info.name.len==sizeof("NPC Insults to Compliments")-1);
+    assert(info.version.len==std::strlen(MOD_VERSION) && !std::memcmp(info.version.data,MOD_VERSION,info.version.len));
     pedOwner[0x30]=3;population(5);
     Request().unchanged(); // scope not sampled yet
     mainFiber=ConvertThreadToFiber(nullptr);assert(mainFiber);

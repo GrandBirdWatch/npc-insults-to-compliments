@@ -5,7 +5,7 @@ $Sandbox = (New-Item -ItemType Directory -Path (Join-Path $Sandbox ([guid]::NewG
 $install = Join-Path $Package 'installer/Install.ps1'
 $runner = Join-Path $Sandbox 'Fake Runner'
 $plugins = New-Item -ItemType Directory -Path "$runner/plugins"
-$dest = Join-Path $plugins.FullName 'LoveNPC.asi'
+$dest = Join-Path $plugins.FullName 'NPCInsultsToCompliments.asi'
 function Expect-Refusal([scriptblock]$Action, [string]$Message) {
     try { & $Action } catch {
         if ($_.Exception.Message -like "*$Message*") { return }
@@ -31,10 +31,21 @@ Expect-Refusal { & $install -Runner $runner } 'Existing file preserved'
 $backup = @(Get-ChildItem -LiteralPath $plugins.FullName -Filter '*.bak')
 if ($backup.Count -ne 1 -or (Get-Content -LiteralPath $backup[0].FullName) -ne 'older') { throw 'Backup failed' }
 & $install -Runner $runner -Check
+$legacy = Join-Path $plugins.FullName 'LoveNPC.asi'
+Set-Content -LiteralPath $legacy -Value 'legacy'
+Expect-Refusal { & $install -Runner $runner -Update } 'Both plugin names'
+[IO.File]::Move($dest,"$dest.saved")
+Expect-Refusal { & $install -Runner $runner -Check } 'missing or differs'
+Expect-Refusal { & $install -Runner $runner } 'Existing file preserved'
+& $install -Runner $runner -Update
+$oldBackup = @(Get-ChildItem -LiteralPath $plugins.FullName -Filter 'LoveNPC.asi.*.bak')
+if ((Test-Path -LiteralPath $legacy) -or $oldBackup.Count -ne 1 -or
+    (Get-Content -LiteralPath $oldBackup[0].FullName) -ne 'legacy') { throw 'Migration failed' }
+& $install -Runner $runner -Check
 $copy = Join-Path $Sandbox 'Bad package'
 Copy-Item -LiteralPath $Package -Destination $copy -Recurse
 $install = Join-Path $copy 'installer/Install.ps1'
-Set-Content -LiteralPath "$copy/plugins/LoveNPC.asi" -Value 'broken'
+Set-Content -LiteralPath "$copy/plugins/NPCInsultsToCompliments.asi" -Value 'broken'
 Expect-Refusal { & $install -Runner $runner -Update } 'checksum mismatch'
 & "$Package/installer/Install.ps1" -Runner $runner -Check
 if ((Get-Item -LiteralPath "$runner/plugins/other.asi").Length -ne 0) { throw 'Unrelated file changed' }

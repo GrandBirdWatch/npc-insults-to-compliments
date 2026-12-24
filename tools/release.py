@@ -19,10 +19,10 @@ SOURCE = COMMON | {
     ".gitattributes", ".gitignore", ".github/workflows/checks.yml",
     "Release.ps1", "Setup.ps1", "build.ps1", "requirements.txt",
     "data/Contexts.tsv", "data/Picks.tsv", "docs/Development.md",
-    "src/LoveNPC.cpp", "src/Runtime.h", "src/Catalog.inc",
+    "src/NPCInsultsToCompliments.cpp", "src/Runtime.h", "src/Catalog.inc",
     "tests/test_source.py", "tests/test.cpp", "tests/installer.ps1",
     "tools/Zig.ps1", "tools/catalog.py", "tools/release.py",
-    "vendor/vise/LICENSE", "vendor/vise/vise.h", "installer/Install LoveNPC.cmd",
+    "vendor/vise/LICENSE", "vendor/vise/vise.h", "installer/Install NPC Insults to Compliments.cmd",
 }
 
 
@@ -52,7 +52,7 @@ def archive(path, prefix, files):
 
 def snapshot():
     if Path(git("rev-parse", "--show-toplevel").decode().strip()).resolve() != ROOT:
-        raise ValueError("Run Release.ps1 in a Git checkout of LoveNPC.")
+        raise ValueError("Run Release.ps1 in a Git checkout of NPC Insults to Compliments.")
     if git("status", "--porcelain", "--untracked-files=normal"):
         raise ValueError("Commit your intended files first. Check git status.")
     commit = git("rev-parse", "HEAD").decode().strip()
@@ -68,20 +68,20 @@ def snapshot():
     if os.getenv("GITHUB_REF_TYPE") == "tag" and os.getenv("GITHUB_REF_NAME") != "v" + version:
         raise ValueError("Git tag and VERSION differ")
     notes = f"docs/releases/v{version}.md"
-    if notes not in files or not files[notes].startswith(f"# LoveNPC v{version}\n".encode()):
+    if notes not in files or not files[notes].startswith(f"# NPC Insults to Compliments v{version}\n".encode()):
         raise ValueError(f"Add release notes for {version}")
     for name in ["README.md", "README.zh-CN.md", notes]:
-        if f"LoveNPC-{version}-Windows-x64.zip".encode() not in files[name]:
+        if f"NPC-Insults-to-Compliments-{version}-Windows-x64.zip".encode() not in files[name]:
             raise ValueError(f"Update the download name in {name}")
-    launcher = "installer/Install LoveNPC.cmd"
+    launcher = "installer/Install NPC Insults to Compliments.cmd"
     files[launcher] = files[launcher].replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
-    print(f"Building LoveNPC {version} from {commit}", flush=True)
+    print(f"Building NPC Insults to Compliments {version} from {commit}", flush=True)
     return files, version, notes
 
 
 def build(zig):
     files, version, notes = snapshot()
-    base = f"LoveNPC-{version}"
+    base = f"NPC-Insults-to-Compliments-{version}"
     releases = ROOT / "dist/releases"
     releases.mkdir(parents=True, exist_ok=True)
     dest = releases / ("v" + version)
@@ -99,16 +99,16 @@ def build(zig):
                        cwd=work, check=True)
         subprocess.run(["pwsh", "-NoProfile", "-File", "Setup.ps1", "-BuildOnly", "-Zig", zig],
                        cwd=work, check=True)
-        binary = (work / "build/LoveNPC.asi").read_bytes()
+        binary = (work / "build/NPCInsultsToCompliments.asi").read_bytes()
         payload = {name: files[name] for name in COMMON | {notes}}
-        payload["Install LoveNPC.cmd"] = files["installer/Install LoveNPC.cmd"]
-        payload["plugins/LoveNPC.asi"] = binary
-        payload["plugins/LoveNPC.asi.sha256"] = (digest(binary) + "\n").encode()
+        payload["Install NPC Insults to Compliments.cmd"] = files["installer/Install NPC Insults to Compliments.cmd"]
+        payload["plugins/NPCInsultsToCompliments.asi"] = binary
+        payload["plugins/NPCInsultsToCompliments.asi.sha256"] = (digest(binary) + "\n").encode()
         archive(player, base, payload)
         with ZipFile(player) as z:
             z.extractall(temp)
         package = temp / base
-        subprocess.run([work / "build/test.exe", package / "plugins/LoveNPC.asi"], check=True)
+        subprocess.run([work / "build/test.exe", package / "plugins/NPCInsultsToCompliments.asi"], check=True)
         subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
                         work / "tests/installer.ps1", "-Package", package, "-Sandbox", temp], check=True)
         (out / "Release-Notes.md").write_bytes(files[notes])

@@ -1,4 +1,4 @@
-# Building and releasing LoveNPC
+# Building and releasing NPC Insults to Compliments
 
 ## Quick build
 
@@ -9,18 +9,18 @@ Use Windows x64 and PowerShell 7.2+. For automatic compiler setup use Python 3.1
 .\Setup.ps1 -BuildOnly -Zig 'D:\Tools\zig.exe'
 ```
 
-The first command caches a SHA-256 pinned Zig 0.14.1 wheel under `build/`. The second is an alternative for an existing Zig 0.14.1 installation. Both produce `build/LoveNPC.asi` after the mock VISE host loads and tests the DLL. Close the game and VODKA before installing from source.
+The first command caches a SHA-256 pinned Zig 0.14.1 wheel under `build/`. The second is an alternative for an existing Zig 0.14.1 installation. Both produce `build/NPCInsultsToCompliments.asi` after the mock VISE host loads and tests the DLL. Close the game and VODKA before installing from source.
 
 ```powershell
 .\Setup.ps1 -Runner 'D:\VODKA'
 .\installer\Install.ps1 -Runner 'D:\VODKA' -Check
 ```
 
-For an update, supply `-Update` with `-Runner`. The installer checks the runner bundle and keeps the previous file alongside the plugin with a unique .bak suffix. A matching installation is left alone.
+For an update, supply `-Update` with `-Runner`. The installer checks the runner bundle and keeps the previous file alongside the plugin with a unique .bak suffix. A matching installation is left alone. When migrating from LoveNPC, the installer backs up the old ASI before enabling NPCInsultsToCompliments.asi. If both files exist it stops so you can choose which one to keep.
 
 ## Release checklist · 发布流程
 
-1. 在独立 LoveNPC Git 仓库修改 `VERSION`，同步两份 README 的版本与文件名，添加 `docs/releases/v<版本>.md`。新文件需核对 `tools/release.py` 的源码清单。提交前用 `git status` 和 `git diff --cached` 核对范围。
+1. 在独立 NPC Insults to Compliments Git 仓库修改 `VERSION`，同步两份 README 的版本与文件名，添加 `docs/releases/v<版本>.md`。新文件需核对 `tools/release.py` 的源码清单。提交前用 `git status` 和 `git diff --cached` 核对范围。
 2. 在干净的提交上运行以下命令。需要 Git、Python、PowerShell 7.2+ 和 Windows 自带的 Windows PowerShell 5.1。已有编译器可传 `-Zig`。
 
 ```powershell
@@ -46,10 +46,10 @@ python -B -X utf8 -m unittest discover -s tests -v
 .\Setup.ps1 -BuildOnly
 ```
 
-Review any changed counts in both test suites against the source inputs. The 0.2.0 fixtures cover 704 banks, 402 eligible voices, 677 contexts and 113,524 valid combinations. The tests simulate selection and state transitions. They cannot check the final game mix.
+Review any changed counts in both test suites against the source inputs. The 0.2.1 fixtures cover 704 banks, 402 eligible voices, 677 contexts and 113,524 valid combinations. The tests simulate selection and state transitions. They cannot check the final game mix.
 
 ## Diagnostics
 
-Search `vise.log` for `LoveNPC`. Only `scope=free-roam` permits substitution. The script samples the mission and cutscene flags each frame. A missing result gives `scope=unavailable`. Internal population types 3–5 and a civilian bank are both required. Unknown or scripted entity types pass through.
+Search `vise.log` for `NPC Insults to Compliments`. Only `scope=free-roam` permits substitution. The script samples the mission and cutscene flags each frame. A missing result gives `scope=unavailable`. Internal population types 3–5 and a civilian bank are both required. Unknown or scripted entity types pass through.
 
 With Ctrl + F8 enabled, `selected` means the engine accepted the new request. `unmatched` includes normal dialogue, `special` covers direct audio or mismatched voice requests, `off` means Ctrl + F7 disabled replacement, `no-line` means no candidate, and `rejected` restores the source context and take. The version and selector guards disable the plugin for an unsupported game image or occupied hook.

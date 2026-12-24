@@ -1,6 +1,6 @@
 # Third-party notices
 
-LoveNPC includes the unmodified public C header from [VISE 0.9.5](https://github.com/letilav0/VISE/blob/v0.9.5/sdk/include/vise.h).
+NPC Insults to Compliments includes the unmodified public C header from [VISE 0.9.5](https://github.com/letilav0/VISE/blob/v0.9.5/sdk/include/vise.h).
 The native identifiers and speech request layout refer to the [VISE SDK and documentation](https://github.com/letilav0/VISE/tree/v0.9.5).
 The header retains the MIT terms below.
 

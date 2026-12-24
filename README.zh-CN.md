@@ -1,36 +1,54 @@
-# LoveNPC
+# 路人不骂你，改夸你
 
-[English](README.md) · [更新说明](docs/releases/v0.2.0.md) · [语音分类表](Coverage.tsv)
+**NPC Insults to Compliments** · GTA VI 故事模式 · [English](README.md) · [更新说明](docs/releases/v0.2.1.md)
 
-爬上陌生人的车顶，司机可能开口就夸你的车帅。LoveNPC 把 GTA VI 故事模式里普通路人和司机的负面反应换成同一人说的友好台词。他们照样可能逃跑、动手或报警。
+> **罪城市政府花了 3,800 万美元治理路怒症。**<br>
+> 市长的小舅子拿走了 3,799 万。<br>
+> 剩下的钱只够改语音。
+
+你踩着一辆敞篷跑车的引擎盖，走上挡风玻璃。司机摘下墨镜，抬头看着你，深吸一口气。
+
+按你在罪城混了这么多年的经验，接下来他该问候你全家了。
+
+结果他夸你有型。
+
+**然后他左转了。你直行。**
+
+---
+
+在 GTA VI 自由活动时，这个模组会把普通路人和司机的骂声、威胁和惊叫换成夸奖、道谢，偶尔还有一句表白。用的都是这个 NPC 自己的游戏原声。司机闹路怒时，优先让他夸车。
+
+市政府只管文明用语。该动手的照样动手，该报警的照样报警。
 
 ## 安装
 
-适用于 Windows x64、GTA VI **1.0.2.1** 故事模式。需要安装在游戏目录之外的 [VODKA](https://github.com/skuza-oss/vodka) 和适配该游戏版本的 [VISE Windows Runner Bundle](https://github.com/letilav0/VISE/releases) **0.9.5 或以上版本**。
+需要 Windows x64、GTA VI **1.0.2.1** 故事模式、安装在游戏目录外的 [VODKA](https://github.com/skuza-oss/vodka)，以及适配该版本的 [VISE Windows Runner Bundle](https://github.com/letilav0/VISE/releases) **0.9.5 或更高版本**。
 
-1. 在 Releases 下载 **LoveNPC-0.2.0-Windows-x64.zip**，完整解压到游戏和 VODKA 目录以外的文件夹。
-2. 退出游戏和 VODKA，双击 **Install LoveNPC.cmd**，输入包含 `vodka.exe` 的文件夹路径。更新时按提示确认，安装器会先备份旧版。
-3. 启动故事模式，进入自由活动。在 VODKA 目录的 `vise.log` 中确认出现 `LoveNPC 0.2.0 ready` 和 `LoveNPC scope=free-roam`。
+1. 在 Releases 下载 **NPC-Insults-to-Compliments-0.2.1-Windows-x64.zip**，完整解压到游戏和 VODKA 目录以外。
+2. 退出游戏和 VODKA，双击 **Install NPC Insults to Compliments.cmd**，输入包含 `vodka.exe` 的文件夹路径。
+3. 启动故事模式，进入自由活动。打开 VODKA 目录下的 `vise.log`，搜索 `NPC Insults to Compliments 0.2.1 ready` 和 `scope=free-roam`。
 
-手动安装只需将包里的 `plugins/LoveNPC.asi` 复制到 VODKA 的 `plugins` 目录。已有同名文件时先备份。卸载时退出游戏和 VODKA，移除该 ASI。要恢复旧版，再把安装器保存的 `LoveNPC.asi.*.bak` 改名为 `LoveNPC.asi`。
+**从 LoveNPC 升级**时，按提示确认，安装器会备份旧插件并停用旧文件。新旧两个 ASI 同时存在时安装器会停止，请先把 `LoveNPC.asi` 移出 `plugins`。
 
-## 快捷键
+手动安装时，先移出旧版，再把包里的 `plugins/NPCInsultsToCompliments.asi` 复制到 VODKA 的 `plugins` 目录。卸载时退出游戏和 VODKA，移除这个 ASI。要回退，把对应备份文件的 `.asi` 之后的部分去掉。
+
+## 恢复罪城原有的待客之道
 
 | 快捷键 | 功能 | 默认值 |
 | --- | --- | --- |
-| Ctrl + F7 | 开关语音替换 | 开 |
-| Ctrl + F8 | 开关调试日志 | 关 |
+| Ctrl + F7 | 切换友好语音和原版语音 | 友好语音 |
+| Ctrl + F8 | 在 `vise.log` 记录语音替换详情 | 关闭 |
 
-需要热加载时，按 **F4 → 扩展与自定义菜单 → 重新加载可用插件**（Reload Eligible Plugins）。这会重载所有符合条件的插件，并重置开关。请在其他插件空闲时使用。
+同名插件更新后可按 **F4 → 扩展与自定义菜单 → 重新加载可用插件**（Reload Eligible Plugins）。这会重载所有符合条件的插件并重置开关，请等其他插件空闲再用。
 
-## 哪些声音会变
+## 小字条款
 
-覆盖 **402 条普通声线、677 类反应**，包括路怒、回骂、拒绝、威胁、惊恐、痛叫和求饶。交通反应优先使用夸车台词。所有录音来自游戏本身。
-
-任务和过场中暂停替换。插件结合人口类型和声库特征识别路人，角色共用声线时可能有误差。替换按整类触发，同类里语气温和的变体也可能改变。普通问候和日常聊天通常保留。未分类台词、直接播放的音效和游戏拒绝替换的请求仍可能保留原声。表情、动作和 AI 行为保持原样。
+- [677 类反应](Coverage.tsv)覆盖 402 条普通声线，包括路怒、回骂、拒绝、威胁、惊恐、痛叫和求饶。按整类替换，同类里比较客气的那几句也会跟着变。
+- 任务和过场期间暂停替换。插件根据人口类型和声库特征识别路人。角色共用声线时可能有误差。
+- 普通问候和闲聊通常保留。未分类台词、独立音效以及游戏拒绝替换的语音仍可能照常播放。动作、表情和 AI 行为不变。
 
 ## 从源码构建
 
-解压 **LoveNPC-0.2.0-source.zip**。在 Windows x64 上使用 PowerShell 7.2 以上版本以及带 pip 的 Python 3.11 以上版本，进入解压目录运行 `.\Setup.ps1 -BuildOnly`。脚本会下载并校验 Zig 0.14.1，安装到仓库内的 `build/`，随后编译并测试插件。已有相同版本的 Zig 时可加 `-Zig 'D:\Tools\zig.exe'` 离线构建。仓库已包含编译所需的语音索引。发布流程和日志排查见源码包中的 `docs/Development.md`。
+解压 **NPC-Insults-to-Compliments-0.2.1-source.zip**，使用 PowerShell 7.2+ 和带 pip 的 Python 3.11+，运行 `.\Setup.ps1 -BuildOnly`。脚本下载并校验 Zig 0.14.1，随后编译和测试插件。已有该版本的 Zig 时可加 `-Zig 'D:\Tools\zig.exe'` 离线构建。源码包内的 `docs/Development.md` 包含发布流程和日志说明。
 
 非官方单机模组。项目代码采用 [GPL-3.0-only](LICENSE)。另见[第三方声明](THIRD_PARTY.md)。

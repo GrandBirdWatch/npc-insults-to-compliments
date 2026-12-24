@@ -17,7 +17,7 @@ jobs:
         run: ./Release.ps1
       - uses: actions/upload-artifact@v4
         with:
-          name: LoveNPC-release
+          name: NPC-Insults-to-Compliments-release
           path: dist/releases/v*/*
           if-no-files-found: error
           compression-level: 0

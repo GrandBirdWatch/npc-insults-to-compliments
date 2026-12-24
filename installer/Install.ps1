@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param([string]$Runner, [switch]$Update, [switch]$Check)
 $ErrorActionPreference = 'Stop'
-function Get-LoveNpcDigest([string]$Path) {
+function Get-NpcPluginDigest([string]$Path) {
     $sha = [Security.Cryptography.SHA256]::Create()
     try {
         return [BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($Path))).Replace('-','')
@@ -21,46 +21,57 @@ $plugins = Get-Item -LiteralPath (Join-Path $root 'plugins') -Force
 if (!$plugins.PSIsContainer -or ($plugins.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
     throw 'Expected a regular plugins directory.'
 }
-$dest = Join-Path $plugins.FullName 'LoveNPC.asi'
+$dest = Join-Path $plugins.FullName 'NPCInsultsToCompliments.asi'
 $package = Split-Path -Parent $PSScriptRoot
-$src = Join-Path $package 'plugins/LoveNPC.asi'
-if (Test-Path -LiteralPath (Join-Path $package 'src/LoveNPC.cpp') -PathType Leaf) {
-    $src = Join-Path $package 'build/LoveNPC.asi'
-    $expected = (Get-LoveNpcDigest $src)
+$src = Join-Path $package 'plugins/NPCInsultsToCompliments.asi'
+if (Test-Path -LiteralPath (Join-Path $package 'src/NPCInsultsToCompliments.cpp') -PathType Leaf) {
+    $src = Join-Path $package 'build/NPCInsultsToCompliments.asi'
+    $expected = (Get-NpcPluginDigest $src)
 } else {
     $expected = (Get-Content -LiteralPath "$src.sha256" -Raw).Trim()
-    if ($expected -notmatch '^[a-f0-9]{64}$' -or (Get-LoveNpcDigest $src) -ne $expected) {
+    if ($expected -notmatch '^[a-f0-9]{64}$' -or (Get-NpcPluginDigest $src) -ne $expected) {
         throw 'Package checksum mismatch. Extract a fresh ZIP.'
     }
 }
-$exists = Test-Path -LiteralPath $dest
-if ($exists) {
-    $file = Get-Item -LiteralPath $dest -Force
-    if ($file.PSIsContainer -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-        throw 'Expected a regular LoveNPC.asi file.'
-    }
-    if ((Get-LoveNpcDigest $dest) -eq $expected) { Write-Host 'LoveNPC matches this package.'; return }
+$legacy = Join-Path $plugins.FullName 'LoveNPC.asi'
+$migrate = Test-Path -LiteralPath $legacy
+if ($migrate -and (Test-Path -LiteralPath $dest)) {
+    throw 'Both plugin names are present. Move LoveNPC.asi out of plugins before continuing.'
 }
-if ($Check) { throw 'LoveNPC is missing or differs from this package.' }
+$current = if ($migrate) { $legacy } else { $dest }
+$exists = Test-Path -LiteralPath $current
+if ($exists) {
+    $file = Get-Item -LiteralPath $current -Force
+    if ($file.PSIsContainer -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "Expected a regular file at $current"
+    }
+    if (!$migrate -and (Get-NpcPluginDigest $dest) -eq $expected) { Write-Host 'NPC Insults to Compliments matches this package.'; return }
+}
+if ($Check) { throw 'NPC Insults to Compliments is missing or differs from this package.' }
 if ($exists -and !$Update) {
     if (!$PSBoundParameters.ContainsKey('Runner')) {
-        $Update = (Read-Host 'Back up and replace the existing LoveNPC.asi? [y/N]') -eq 'y'
+        $Update = (Read-Host "Back up and replace $current with NPC Insults to Compliments? [y/N]") -eq 'y'
     }
     if (!$Update) { throw 'Existing file preserved. Use -Update to keep a backup and replace it.' }
 }
 $id = [guid]::NewGuid().ToString('N')
 $stage = "$dest.$id.tmp"
-$backup = "$dest.$id.bak"
+$backup = "$current.$id.bak"
 try {
     [IO.File]::Copy($src,$stage)
-    if ((Get-LoveNpcDigest $stage) -ne $expected) { throw 'Copy failed verification.' }
-    if ($exists) {
+    if ((Get-NpcPluginDigest $stage) -ne $expected) { throw 'Copy failed verification.' }
+    if ($migrate) {
+        [IO.File]::Move($legacy,$backup)
+        try { [IO.File]::Move($stage,$dest) }
+        catch { [IO.File]::Move($backup,$legacy); throw }
+        Write-Host "Previous plugin saved to $backup"
+    } elseif ($exists) {
         [IO.File]::Replace($stage,$dest,$backup)
         Write-Host "Backup saved to $backup"
     } else {
         [IO.File]::Move($stage,$dest)
     }
-    if ((Get-LoveNpcDigest $dest) -ne $expected) { throw "Verify the installed file at $dest" }
+    if ((Get-NpcPluginDigest $dest) -ne $expected) { throw "Verify the installed file at $dest" }
     Write-Host "Installed $dest"
 } finally {
     if (Test-Path -LiteralPath $stage -PathType Leaf) { Remove-Item -LiteralPath $stage }
