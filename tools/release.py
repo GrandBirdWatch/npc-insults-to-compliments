@@ -18,7 +18,7 @@ COMMON = {
 SOURCE = COMMON | {
     ".gitattributes", ".gitignore", ".github/workflows/checks.yml",
     "Release.ps1", "Setup.ps1", "build.ps1", "requirements.txt",
-    "data/Contexts.tsv", "data/Picks.tsv", "docs/Development.md",
+    "data/Contexts.tsv", "data/Targets.tsv", "data/Picks.tsv", "docs/Development.md",
     "src/NPCInsultsToCompliments.cpp", "src/Runtime.h", "src/Catalog.inc",
     "tests/test_source.py", "tests/test.cpp", "tests/installer.ps1",
     "tools/Zig.ps1", "tools/catalog.py", "tools/release.py",

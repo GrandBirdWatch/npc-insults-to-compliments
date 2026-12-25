@@ -1,6 +1,6 @@
 # NPC Insults to Compliments
 
-GTA VI Story Mode · [简体中文](README.zh-CN.md) · [Releases](https://github.com/GrandBirdWatch/npc-insults-to-compliments/releases) · [Release notes](docs/releases/v0.2.1.md)
+GTA VI Story Mode · [简体中文](README.zh-CN.md) · [Releases](https://github.com/GrandBirdWatch/npc-insults-to-compliments/releases) · [Release notes](docs/releases/v0.2.3.md)
 
 > **“Nice car. You’ve got great taste.”**
 >
@@ -12,15 +12,14 @@ In GTA VI free roam, pedestrians and drivers who’d normally curse you out migh
 
 ## Install
 
-Requires Windows x64, GTA VI **1.0.2.1** story mode, [VODKA](https://github.com/skuza-oss/vodka) outside the game folder and a matching [VISE Windows runner bundle](https://github.com/letilav0/VISE/releases) **0.9.5 or later**.
+Requires Windows x64, GTA VI **1.0.2.3** story mode, [VODKA](https://github.com/skuza-oss/vodka) outside the game folder and a matching [VISE Windows runner bundle](https://github.com/letilav0/VISE/releases) **0.9.5 or later**.
 
-1. Download **NPC-Insults-to-Compliments-0.2.1-Windows-x64.zip** from [Releases](https://github.com/GrandBirdWatch/npc-insults-to-compliments/releases) or find it inside the latest successful [Actions build](https://github.com/GrandBirdWatch/npc-insults-to-compliments/actions/workflows/checks.yml). Extract the full Windows ZIP outside both the game and runner folders.
-2. Close GTA VI and VODKA. Run **Install NPC Insults to Compliments.cmd** and enter the folder containing `vodka.exe`.
-3. Start story mode and enter free roam. Look for `NPC Insults to Compliments 0.2.1 ready` and `scope=free-roam` in the runner’s `vise.log`.
+1. Download **NPC-Insults-to-Compliments-0.2.3-Windows-x64.zip** from [Releases](https://github.com/GrandBirdWatch/npc-insults-to-compliments/releases) or find it inside the latest successful [Actions build](https://github.com/GrandBirdWatch/npc-insults-to-compliments/actions/workflows/checks.yml). Extract the full Windows ZIP outside both the game and runner folders.
+2. With the game running, open **Install NPC Insults to Compliments.cmd**. Enter the folder containing `vodka.exe` and confirm the backup if prompted. Updates keep the current plugin filename, including `LoveNPC.asi` for older installations.
+3. When other mods are idle, use **F4 → Extensions & Custom Menus → Reload Eligible Plugins**. This reloads all eligible plugins and resets the switches and recent replies.
+4. Check the new entries in `vise.log` for `NPC Insults to Compliments 0.2.3 ready` and `scope=free-roam`. The installer checks only the file on disk.
 
-**Upgrading from LoveNPC?** Confirm the backup when prompted. The installer retires the old ASI and saves a copy. If both plugin names are present, move `LoveNPC.asi` out of `plugins` before continuing.
-
-For manual installation, move any older version aside and copy `plugins/NPCInsultsToCompliments.asi` into VODKA’s `plugins` folder. To uninstall, close the game and runner and remove that ASI. To roll back, restore the chosen backup by removing everything after `.asi` in its filename.
+Keep one active ASI. To roll back, rename the current file with a .bak suffix, restore the previous backup under the original filename, hot reload and check the log.
 
 ## Controls
 
@@ -29,7 +28,20 @@ For manual installation, move any older version aside and copy `plugins/NPCInsul
 | Ctrl + F7 | Switch between friendly and original speech | Friendly |
 | Ctrl + F8 | Log speech selections in `vise.log` | Off |
 
-For updates using the same filename, **F4 → Extensions & Custom Menus → Reload Eligible Plugins** reloads all eligible plugins and resets the switches. Wait for other mods to finish what they’re doing.
+## How replies are selected
+
+The original reaction category determines which families of replies get priority. Subtitle review applies only to replacement recordings from the same voice.
+
+| Reaction | Preferred replies |
+| --- | --- |
+| Road rage and traffic | Car compliments, praise, thanks |
+| Insults and retorts | Affection, praise, thanks |
+| Refusals and protests | Affection, greetings, offers of help |
+| Street complaints | Praise, greetings, encouragement |
+| Fear, pain and pleading | Thanks, reassurance, encouragement |
+| Taunts and threats | Affection, praise, agreement |
+
+Each voice has 5–7 general replies. Selection skips its last three replies and prefers wording other speakers haven't just used. A driver never gets two car compliments in a row. If preferred families run out of fresh lines, another friendly reply from that voice fills in.
 
 ## What changes
 
@@ -39,6 +51,6 @@ For updates using the same filename, **F4 → Extensions & Custom Menus → Relo
 
 ## Build from source
 
-Extract **NPC-Insults-to-Compliments-0.2.1-source.zip** and run `.\Setup.ps1 -BuildOnly` in PowerShell 7.2+ with Python 3.11+ and pip. The script downloads and verifies Zig 0.14.1, builds the plugin and runs the DLL tests. Supply `-Zig 'D:\Tools\zig.exe'` for an offline build with your own Zig 0.14.1. See `docs/Development.md` in the source ZIP for packaging and diagnostics.
+Extract **NPC-Insults-to-Compliments-0.2.3-source.zip** and run `.\Setup.ps1 -BuildOnly` in PowerShell 7.2+ with Python 3.11+ and pip. The script downloads and verifies Zig 0.14.1, builds the plugin and runs the DLL tests. Supply `-Zig 'D:\Tools\zig.exe'` for an offline build with your own Zig 0.14.1. See `docs/Development.md` in the source ZIP for packaging and diagnostics.
 
 Unofficial single-player mod. Project code uses [GPL-3.0-only](LICENSE). See [third-party notices](THIRD_PARTY.md).

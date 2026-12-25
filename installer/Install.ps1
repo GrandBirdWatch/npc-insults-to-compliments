@@ -34,45 +34,44 @@ if (Test-Path -LiteralPath (Join-Path $package 'src/NPCInsultsToCompliments.cpp'
     }
 }
 $legacy = Join-Path $plugins.FullName 'LoveNPC.asi'
-$migrate = Test-Path -LiteralPath $legacy
-if ($migrate -and (Test-Path -LiteralPath $dest)) {
-    throw 'Both plugin names are present. Move LoveNPC.asi out of plugins before continuing.'
+$hasLegacy = Test-Path -LiteralPath $legacy
+if ($hasLegacy -and (Test-Path -LiteralPath $dest)) {
+    throw 'Both plugin names are present. Check vise.log and retain only the active plugin path before updating.'
 }
-$current = if ($migrate) { $legacy } else { $dest }
-$exists = Test-Path -LiteralPath $current
+# VISE hot reload identifies the loaded plugin by its original path.
+if ($hasLegacy) { $dest = $legacy }
+$exists = Test-Path -LiteralPath $dest
 if ($exists) {
-    $file = Get-Item -LiteralPath $current -Force
+    $file = Get-Item -LiteralPath $dest -Force
     if ($file.PSIsContainer -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-        throw "Expected a regular file at $current"
+        throw "Expected a regular file at $dest"
     }
-    if (!$migrate -and (Get-NpcPluginDigest $dest) -eq $expected) { Write-Host 'NPC Insults to Compliments matches this package.'; return }
+    if ((Get-NpcPluginDigest $dest) -eq $expected) { Write-Host 'File verified on disk. Check the active version in vise.log.'; return }
 }
 if ($Check) { throw 'NPC Insults to Compliments is missing or differs from this package.' }
 if ($exists -and !$Update) {
     if (!$PSBoundParameters.ContainsKey('Runner')) {
-        $Update = (Read-Host "Back up and replace $current with NPC Insults to Compliments? [y/N]") -eq 'y'
+        $Update = (Read-Host "Back up and replace $dest with NPC Insults to Compliments? [y/N]") -eq 'y'
     }
     if (!$Update) { throw 'Existing file preserved. Use -Update to keep a backup and replace it.' }
 }
 $id = [guid]::NewGuid().ToString('N')
 $stage = "$dest.$id.tmp"
-$backup = "$current.$id.bak"
+$backup = "$dest.$id.bak"
 try {
     [IO.File]::Copy($src,$stage)
     if ((Get-NpcPluginDigest $stage) -ne $expected) { throw 'Copy failed verification.' }
-    if ($migrate) {
-        [IO.File]::Move($legacy,$backup)
+    if ($exists) {
+        [IO.File]::Move($dest,$backup)
         try { [IO.File]::Move($stage,$dest) }
-        catch { [IO.File]::Move($backup,$legacy); throw }
+        catch { [IO.File]::Move($backup,$dest); throw }
         Write-Host "Previous plugin saved to $backup"
-    } elseif ($exists) {
-        [IO.File]::Replace($stage,$dest,$backup)
-        Write-Host "Backup saved to $backup"
     } else {
         [IO.File]::Move($stage,$dest)
     }
     if ((Get-NpcPluginDigest $dest) -ne $expected) { throw "Verify the installed file at $dest" }
-    Write-Host "Installed $dest"
+    Write-Host "Staged $dest"
+    Write-Host 'Use F4 > Extensions & Custom Menus > Reload Eligible Plugins when idle. Check the new ready line in vise.log.'
 } finally {
     if (Test-Path -LiteralPath $stage -PathType Leaf) { Remove-Item -LiteralPath $stage }
 }

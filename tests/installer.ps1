@@ -39,8 +39,8 @@ Expect-Refusal { & $install -Runner $runner -Check } 'missing or differs'
 Expect-Refusal { & $install -Runner $runner } 'Existing file preserved'
 & $install -Runner $runner -Update
 $oldBackup = @(Get-ChildItem -LiteralPath $plugins.FullName -Filter 'LoveNPC.asi.*.bak')
-if ((Test-Path -LiteralPath $legacy) -or $oldBackup.Count -ne 1 -or
-    (Get-Content -LiteralPath $oldBackup[0].FullName) -ne 'legacy') { throw 'Migration failed' }
+if ((Test-Path -LiteralPath $dest) -or !(Test-Path -LiteralPath $legacy) -or $oldBackup.Count -ne 1 -or
+    (Get-Content -LiteralPath $oldBackup[0].FullName) -ne 'legacy') { throw 'Hot update did not preserve the original plugin path' }
 & $install -Runner $runner -Check
 $copy = Join-Path $Sandbox 'Bad package'
 Copy-Item -LiteralPath $Package -Destination $copy -Recurse

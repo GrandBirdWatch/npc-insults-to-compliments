@@ -9,14 +9,14 @@ Use Windows x64 and PowerShell 7.2+. For automatic compiler setup use Python 3.1
 .\Setup.ps1 -BuildOnly -Zig 'D:\Tools\zig.exe'
 ```
 
-The first command caches a SHA-256 pinned Zig 0.14.1 wheel under `build/`. The second is an alternative for an existing Zig 0.14.1 installation. Both produce `build/NPCInsultsToCompliments.asi` after the mock VISE host loads and tests the DLL. Close the game and VODKA before installing from source.
+The first command caches a SHA-256 pinned Zig 0.14.1 wheel under `build/`. The second is an alternative for an existing Zig 0.14.1 installation. Both produce `build/NPCInsultsToCompliments.asi` after the mock VISE host loads and tests the DLL. Keep the game running during updates.
 
 ```powershell
 .\Setup.ps1 -Runner 'D:\VODKA'
 .\installer\Install.ps1 -Runner 'D:\VODKA' -Check
 ```
 
-For an update, supply `-Update` with `-Runner`. The installer checks the runner bundle and keeps the previous file alongside the plugin with a unique .bak suffix. A matching installation is left alone. When migrating from LoveNPC, the installer backs up the old ASI before enabling NPCInsultsToCompliments.asi. If both files exist it stops so you can choose which one to keep.
+For an update, supply `-Update` with `-Runner`. The installer checks the runner bundle and keeps the previous file alongside the plugin with a unique .bak suffix. A matching installation is left alone. The installer preserves the original plugin path for hot reload, including LoveNPC.asi. Use F4 → Extensions & Custom Menus → Reload Eligible Plugins and check the new ready line and scope in vise.log. The -Check switch verifies only the file on disk. If both files exist it stops so you can choose which one to keep.
 
 ## Release checklist · 发布流程
 
@@ -37,7 +37,9 @@ GitHub Actions runs the same command on Windows and attaches the result to the w
 ## Editing the catalog
 
 - `data/Contexts.tsv` groups whole reaction IDs. Only the road group prefers car compliments. Incoming text and take numbers never decide whether a reaction is eligible.
-- `data/Picks.tsv` records voice, target context, one-based take, pool and subtitle key. The generator verifies the selected recording against the speaker’s dictionary. Every eligible voice needs a general response.
+- `data/Targets.tsv` assigns each target context to one family. `PREFERRED` in `tools/catalog.py` maps each source group to three preferred families. The generator compiles these preferences into bit masks.
+- `data/Picks.tsv` holds the subtitle-reviewed allowlist for those target contexts by voice, context, one-based take and subtitle key. The generator checks each selection against the speaker’s dictionary. Every eligible voice needs at least five distinct general responses.
+- The DLL remembers accepted selections. It skips the last three phrase IDs per voice, prefers globally fresh replies, then the mapped families and then car compliments for eligible drivers. A car compliment always has a general reply between it and the next one for that voice. Reloading clears both histories.
 - `src/Catalog.inc` and `Coverage.tsv` are generated together. To change the inputs, use a local 1.0.2.1 Ped index, the matching decoded Simplified Chinese dictionaries and a folder containing your local NPC-Voices.tsv and NPC-Named.tsv. The first column of each table is a hexadecimal ID. The name table also supplies the English context name and Chinese description. Keep game data outside the repo.
 
 ```powershell
@@ -46,7 +48,7 @@ python -B -X utf8 -m unittest discover -s tests -v
 .\Setup.ps1 -BuildOnly
 ```
 
-Review any changed counts in both test suites against the source inputs. The 0.2.1 fixtures cover 704 banks, 402 eligible voices, 677 contexts and 113,524 valid combinations. The tests simulate selection and state transitions. They cannot check the final game mix.
+Review any changed counts in both test suites against the source inputs. The 0.2.3 fixtures cover 704 banks, 402 eligible voices, 677 contexts and 113,524 valid combinations. The tests simulate selection and state transitions. They cannot check the final game mix.
 
 ## Diagnostics
 

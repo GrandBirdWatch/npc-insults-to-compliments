@@ -5,6 +5,7 @@ import re
 import unittest
 from collections import Counter, defaultdict
 from pathlib import Path
+from tools.catalog import POOLS, PREFERRED, phrase, subtitle_key
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -19,23 +20,36 @@ class Source(unittest.TestCase):
         digest = hashlib.sha256((ROOT / "vendor/vise/vise.h").read_bytes()).hexdigest()
         self.assertEqual(digest, "e8956c8a520f7b3cde3e92d83b610c3c504784583f7cfb638f90f392158fae17")
 
+    def test_short_thanks(self):
+        self.assertEqual(phrase("谢谢你！"), phrase("噢，谢了。"))
+        self.assertNotEqual(phrase("谢谢你！"), phrase("我喜欢你！"))
+
     def test_catalog(self):
         source = (ROOT / "src/Catalog.inc").read_text(encoding="utf8")
         triggers, rest = source.split("struct Take ")
         takes, banks = rest.split("struct Bank ")
         requested = rows("data/Contexts.tsv")
         groups = {k: group for group, k in requested}
-        rules = re.findall(r'\{0x(\w{8})u,"([^"]+)",(true|false)\}', triggers)
+        rules = re.findall(r'\{0x(\w{8})u,"([^"]+)",(true|false),(\d+)\}', triggers)
         self.assertEqual(len(requested), len(groups))
-        self.assertEqual([k for k, _, _ in rules], sorted(groups))
-        for k, _, road in rules:
+        self.assertEqual([k for k, _, _, _ in rules], sorted(groups))
+        for k, _, road, preferred in rules:
+            self.assertEqual(int(preferred), sum(POOLS[g] for g in PREFERRED[groups[k]]))
             self.assertEqual(road == "true", groups[k] == "road")
-        targets = re.findall(r'\{0x(\w{8})u,"[^"]+",(\d+)\}', takes)
+        recordings = re.findall(r'\{0x(\w{8})u,"[^"]+",(\d+),(\d+),(\d+)\}', takes)
+        targets = [(k, n) for k, n, _, _ in recordings]
         picks = defaultdict(list)
-        for v, k, n, pool, key in rows("data/Picks.tsv"):
+        families = {k: pool for pool,k in rows("data/Targets.tsv")}
+        self.assertEqual(len(families),len(rows("data/Targets.tsv")))
+        self.assertTrue(families.keys().isdisjoint(groups))
+        self.assertEqual(set(families.values()),set(POOLS))
+        for k, _, _, bit in recordings:
+            self.assertEqual(int(bit), POOLS[families[k]])
+        for v, k, n, key in rows("data/Picks.tsv"):
+            pool = families[k]
+            self.assertEqual(int(key,16), subtitle_key(int(v,16),int(k,16),int(n)))
             self.assertNotIn(k, groups)
             self.assertRegex(key, "^[0-9A-F]{8}$")
-            self.assertIn(pool, ("sweet", "thanks", "car"))
             picks[v].append((pool, k, int(n)))
         counts = Counter()
         voices = re.findall(r'\{0x(\w{8})u,\{([^}]+)\},(\d+),(\d+),(\d+)\}', banks)
@@ -45,15 +59,21 @@ class Source(unittest.TestCase):
         for v, mask, start, cars, other in voices:
             bits = sum(int(word[:-3], 16) << (64 * j) for j, word in enumerate(mask.split(",")))
             self.assertLessEqual(bits.bit_length(), len(rules))
-            active = [k for j, (k, _, _) in enumerate(rules) if bits >> j & 1]
+            active = [k for j, (k, _, _, _) in enumerate(rules) if bits >> j & 1]
             self.assertEqual(bool(active), v in picks)
             counts.update(active)
             road = any(groups[k] == "road" for k in active)
-            choices = sorted(p for p in picks.get(v, []) if road or p[0] != "car")
+            choices = sorted((p for p in picks.get(v, []) if road or p[0] != "car"),
+                             key=lambda x: (POOLS[x[0]],x[1],x[2]))
             self.assertEqual(int(start), position)
             self.assertEqual(int(cars), sum(p[0] == "car" for p in choices))
             self.assertEqual(int(other) + int(cars), len(choices))
             self.assertEqual(targets[position:position+len(choices)], [(k, str(n)) for _, k, n in choices])
+            if active:
+                self.assertGreaterEqual(int(other), 5)
+                phrases = {p for _, _, p, _ in recordings[position:position+len(choices)]}
+                self.assertNotIn("0", phrases)
+                self.assertEqual(len(phrases), len(choices))
             position += len(choices)
         self.assertEqual(position, len(targets))
         report = rows("Coverage.tsv")

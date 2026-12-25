@@ -17,10 +17,43 @@ static const Bank *findBank(uint32_t voice) {
     }
     return first < std::size(banks) && banks[first].voice == voice ? &banks[first] : nullptr;
 }
+// Each history stores the last three accepted phrase IDs, newest first.
+// Share a voice's history across reaction categories, including traffic.
+static_assert(std::atomic<uint64_t>::is_always_lock_free);
+static std::atomic<uint64_t> recent[std::size(banks)]{}, heard{};
+constexpr uint64_t lastWasCar = uint64_t{1} << 48;
+static bool contains(uint64_t history, uint16_t phrase) {
+    return uint16_t(history)==phrase || uint16_t(history>>16)==phrase ||
+           uint16_t(history>>32)==phrase;
+}
+static void remember(std::atomic<uint64_t> &history, uint16_t phrase, bool car) {
+    auto old=history.load(std::memory_order_relaxed);
+    uint64_t next;
+    do {
+        next=(uint64_t(uint32_t(old))<<16) | phrase | (car ? lastWasCar : 0);
+    } while (!history.compare_exchange_weak(old,next,std::memory_order_relaxed));
+}
 static int choose(const Bank &bank, unsigned input, unsigned turn) {
-    if (negative[input].road && bank.cars) return bank.start + turn % bank.cars;
-    if (bank.other) return bank.start + bank.cars + turn % bank.other;
-    return -1;
+    const auto local=recent[&bank-banks].load(std::memory_order_relaxed);
+    const auto global=heard.load(std::memory_order_relaxed);
+    const bool preferCar=negative[input].road && !(local & lastWasCar);
+    const unsigned general=bank.start+bank.cars;
+    // Five or more distinct general lines guarantee a choice after three skips.
+    // When other voices have used the remaining phrases, relax global recency.
+    unsigned candidates[256], count=0;
+    int best=-1;
+    for (unsigned j=preferCar ? bank.start : general; j<general+bank.other; ++j) {
+        const auto phrase=takes[j].phrase;
+        if (contains(local,phrase)) continue;
+        // Prefer fresh replies, then the mapped families, then a car-specific
+        // compliment within traffic. Other friendly replies remain eligible.
+        const bool mapped=(negative[input].preferred & takes[j].pool)!=0;
+        const int rank=(!contains(global,phrase) ? 4 : 0) + (mapped ? 2 : 0) + (j<general);
+        if (rank<best) continue;
+        if (rank>best) { count=0; best=rank; }
+        candidates[count++]=j;
+    }
+    return count ? int(candidates[turn%count]) : -1;
 }
 
 // Live request at the variation selector, after the engine resolves the speaker.
@@ -139,6 +172,9 @@ static bool selectSpeech(void *owner, uint8_t *r) {
             if (select(owner,r)) {
                 e.result=Selected;
                 e.variation=readField<uint32_t>(r,0x154);
+                const bool car=e.output<bank->start+bank->cars;
+                remember(recent[bank-banks],takes[e.output].phrase,car);
+                remember(heard,takes[e.output].phrase,false);
                 record(e);
                 return true;
             }

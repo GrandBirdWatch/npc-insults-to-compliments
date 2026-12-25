@@ -93,6 +93,86 @@ int wmain(int argc,wchar_t **argv) {
     mainFiber=ConvertThreadToFiber(nullptr);assert(mainFiber);
     auto f=CreateFiber(0,worker,nullptr);assert(f);
     SwitchToFiber(f);
+    // Start the history model and DLL with the same empty history.
+    unsigned total=0,changed=0,available=0,roof=0;
+    for (size_t i=1;i<std::size(negative);++i) assert(negative[i-1].id<negative[i].id);
+    unsigned checks=0,roadChecks=0,mappedChecks=0;
+    uint16_t global[3]{};
+    for (const Bank &bank:banks) {
+        uint16_t recent[3]{};
+        bool lastCar=false;
+        if (bank.other) assert(bank.other>=5);
+        assert(bank.start+bank.cars+bank.other<=std::size(takes));
+        bool active=false;
+        for (size_t i=0;i<std::size(negative);++i) {
+            bool has=(bank.mask[i/64]>>(i%64))&1;
+            if (has) ++total;
+            unsigned general=bank.start+bank.cars;
+            unsigned end=general+bank.other;
+            if (!has) { Request(bank.voice,negative[i].id).unchanged(); continue; }
+            assert(bank.other);
+            if (negative[i].id==0xc7a60290) {
+                assert(negative[i].road);
+                ++roof;
+            }
+            active=true;
+            for (auto originalTake:{0xffffffffu,0u,1u,2u,99u}) {
+                Request r(bank.voice,negative[i].id);
+                r.put(0x154,originalTake);
+                Request before=r;
+                assert(speech(pedOwner,r.bytes));
+                unsigned chosen=end;
+                for (unsigned j=bank.start;j<end;++j)
+                    if (takes[j].id==r.get(0x130) && takes[j].number==r.get(0x154)) chosen=j;
+                assert(chosen<end && r.get(0x154)>0);
+                const auto phrase=takes[chosen].phrase;
+                const bool car=chosen<general;
+                assert(!car || (negative[i].road && !lastCar));
+                for (auto prev:recent) assert(prev!=phrase);
+                // A phrase just used by someone else is only eligible if
+                // there is no locally and globally fresh general answer.
+                bool freshGeneral=false, freshMapped=false;
+                for (unsigned j=general;j<end;++j) {
+                    bool fresh=true;
+                    for (auto prev:global) fresh &= prev!=takes[j].phrase;
+                    for (auto prev:recent) fresh &= prev!=takes[j].phrase;
+                    freshGeneral |= fresh;
+                    freshMapped |= fresh && (negative[i].preferred & takes[j].pool);
+                }
+                if (freshMapped) {
+                    assert(negative[i].preferred & takes[chosen].pool);
+                    ++mappedChecks;
+                }
+                if (freshGeneral) for (auto prev:global) assert(prev!=phrase);
+                if (negative[i].road && bank.cars && !lastCar) {
+                    for (unsigned j=bank.start;j<general;++j) {
+                        bool fresh=true;
+                        for (auto prev:global) fresh &= prev!=takes[j].phrase;
+                        for (auto prev:recent) fresh &= prev!=takes[j].phrase;
+                        if (fresh) { assert(car); ++roadChecks; break; }
+                    }
+                }
+                lastCar=car;
+                for (int t=2;t>0;--t) { recent[t]=recent[t-1]; global[t]=global[t-1]; }
+                recent[0]=global[0]=phrase;
+                ++checks;
+                before.put(0x130,r.get(0x130));before.put(0x154,r.get(0x154));
+                assert(!std::memcmp(r.bytes,before.bytes,sizeof r.bytes));
+            }
+            ++changed;
+        }
+        assert(active==(bank.other!=0));
+        if (bank.voice==0x226fb29b || bank.voice==0x5b386dbe) assert(!active);
+        available+=active;
+        for (unsigned j=bank.start;j<unsigned(bank.start+bank.cars+bank.other);++j)
+            Request(bank.voice,takes[j].id).unchanged();
+        // Friendly greetings, thanks, agreement, compliments and police speech.
+        for (uint32_t id:{0x9c023ecau,0x697b520fu,0x5d3af41eu,0x0d9b88d6u,0xa71c23b5u,0x4605a67au})
+            Request(bank.voice,id).unchanged();
+    }
+    assert(checks==total*5 && roadChecks>0 && mappedChecks>0);
+    printf("PASS variety: %u selections, %u mapped checks, %u preferred car lines, no repeats within three replies per voice\n",checks,mappedChecks,roadChecks);
+    assert(available==402 && total==113524 && changed==total && roof==181);
     auto replaced=[](){
         Request r;
         assert(speech(pedOwner,r.bytes) && r.get(0x130)!=0xad445f78);
@@ -112,48 +192,6 @@ int wmain(int argc,wchar_t **argv) {
         else Request().unchanged();
     }
     population(5);
-    unsigned total=0,changed=0,available=0,roof=0;
-    for (size_t i=1;i<std::size(negative);++i) assert(negative[i-1].id<negative[i].id);
-    for (const Bank &bank:banks) {
-        assert(bank.start+bank.cars+bank.other<=std::size(takes));
-        bool active=false;
-        for (size_t i=0;i<std::size(negative);++i) {
-            bool has=(bank.mask[i/64]>>(i%64))&1;
-            if (has) ++total;
-            bool car=negative[i].road && bank.cars;
-            unsigned first=bank.start+(car?0:bank.cars);
-            unsigned count=car?bank.cars:bank.other;
-            if (!has) { Request(bank.voice,negative[i].id).unchanged(); continue; }
-            assert(count);
-            if (negative[i].id==0xc7a60290) {
-                assert(negative[i].road);
-                ++roof;
-            }
-            active=true;
-            for (auto originalTake:{0xffffffffu,0u,1u,2u,99u}) {
-                Request r(bank.voice,negative[i].id);
-                r.put(0x154,originalTake);
-                Request before=r;
-                assert(speech(pedOwner,r.bytes));
-                bool picked=false;
-                for (unsigned j=first;j<first+count;++j)
-                    if (takes[j].id==r.get(0x130) && takes[j].number==r.get(0x154)) picked=true;
-                assert(picked && r.get(0x154)>0);
-                before.put(0x130,r.get(0x130));before.put(0x154,r.get(0x154));
-                assert(!std::memcmp(r.bytes,before.bytes,sizeof r.bytes));
-            }
-            ++changed;
-        }
-        assert(active==(bank.other!=0));
-        if (bank.voice==0x226fb29b || bank.voice==0x5b386dbe) assert(!active);
-        available+=active;
-        for (unsigned j=bank.start;j<unsigned(bank.start+bank.cars+bank.other);++j)
-            Request(bank.voice,takes[j].id).unchanged();
-        // Friendly greetings, thanks, agreement, compliments and police speech.
-        for (uint32_t id:{0x9c023ecau,0x697b520fu,0x5d3af41eu,0x0d9b88d6u,0xa71c23b5u,0x4605a67au})
-            Request(bank.voice,id).unchanged();
-    }
-    assert(available==402 && total==113524 && changed==total && roof==181);
     // Trigger categories previously reported during road and pedestrian encounters.
     for (uint32_t id:{0xc7a60290u,0x4a40c1d9u,0x6d5ccacfu,0xad445f78u,0x678b6e8bu,
                       0x2e3edb2du,0x54c371b1u,0xdccc9256u,0x61fdbbafu,0x0056b23eu,
