@@ -38,8 +38,8 @@ GitHub Actions runs the same command on Windows and attaches the result to the w
 
 - `data/Contexts.tsv` groups whole reaction IDs. Only the road group prefers car compliments. Incoming text and take numbers never decide whether a reaction is eligible.
 - `data/Targets.tsv` assigns each target context to one family. `PREFERRED` in `tools/catalog.py` maps each source group to three preferred families. The generator compiles these preferences into bit masks.
-- `data/Picks.tsv` holds the subtitle-reviewed allowlist for those target contexts by voice, context, one-based take and subtitle key. The generator checks each selection against the speaker’s dictionary. Every eligible voice needs at least five distinct general responses.
-- The DLL remembers accepted selections. It skips the last three phrase IDs per voice, prefers globally fresh replies, then the mapped families and then car compliments for eligible drivers. A car compliment always has a general reply between it and the next one for that voice. Reloading clears both histories.
+- `data/Picks.tsv` holds the subtitle-reviewed allowlist for those target contexts by voice, context, one-based take, subtitle key and form of address. The generator checks each selection against the speaker’s dictionary. Review the English and Simplified Chinese replacement subtitles for each recording. Set address to `male` or `female` for an explicit form of address to the player. Use `any` for neutral speech, including “sweetie” even when localized more specifically. Check who a word refers to, especially in car compliments. Every eligible voice needs at least five distinct general responses, including at least four usable by anyone so the three-reply history cannot exhaust the pool.
+- The DLL filters incompatible addresses before ranking candidates and remembers accepted selections. It skips the last three phrase IDs per voice, prefers globally fresh replies, then the mapped families and then car compliments for eligible drivers. A car compliment always has a general reply between it and the next one for that voice. Reloading clears both histories.
 - `src/Catalog.inc` and `Coverage.tsv` are generated together. To change the inputs, use a local 1.0.2.1 Ped index, the matching decoded Simplified Chinese dictionaries and a folder containing your local NPC-Voices.tsv and NPC-Named.tsv. The first column of each table is a hexadecimal ID. The name table also supplies the English context name and Chinese description. Keep game data outside the repo.
 
 ```powershell
@@ -48,10 +48,12 @@ python -B -X utf8 -m unittest discover -s tests -v
 .\Setup.ps1 -BuildOnly
 ```
 
-Review any changed counts in both test suites against the source inputs. The 0.2.3 fixtures cover 704 banks, 402 eligible voices, 677 contexts and 113,524 valid combinations. The tests simulate selection and state transitions. They cannot check the final game mix.
+Review any changed counts in both test suites against the source inputs. The 0.2.4 fixtures cover 704 banks, 402 eligible voices, 677 contexts and 113,524 valid combinations. The tests simulate selection and state transitions. They cannot check the final game mix.
 
 ## Diagnostics
 
 Search `vise.log` for `NPC Insults to Compliments`. Only `scope=free-roam` permits substitution. The script samples the mission and cutscene flags each frame. A missing result gives `scope=unavailable`. Internal population types 3–5 and a civilian bank are both required. Unknown or scripted entity types pass through.
+
+In free roam, the script samples the current player ped on each frame. The log reports `player=male`, `player=female` or `player=unknown` when the state changes. An unavailable, invalid or nonhuman player limits the selector to neutral replies.
 
 With Ctrl + F8 enabled, `selected` means the engine accepted the new request. `unmatched` includes normal dialogue, `special` covers direct audio or mismatched voice requests, `off` means Ctrl + F7 disabled replacement, `no-line` means no candidate, and `rejected` restores the source context and take. The version and selector guards disable the plugin for an unsupported game image or occupied hook.

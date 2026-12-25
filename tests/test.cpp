@@ -15,6 +15,7 @@ static unsigned calls,events,unmatched;
 static bool reject,wrongBuild,blocked;
 static void *mainFiber;
 static int mission,cutscene;
+static int handle=1,exists=1,human=1,male=1;
 static uint8_t pedOwner[0x100]{};
 static void population(unsigned pop) {
     uint32_t flags=(pop<<18) | 0xffc3ffffu;
@@ -46,11 +47,29 @@ static vise_host_api_v1 fakeHost() {
     h.invoke_native=[](void*,uint64_t id,vise_native_ctx_v1 *ctx) {
         assert(GetCurrentFiber()!=mainFiber);
         if (id==0x5649534553554231ULL) return VISE_OK;
-        assert(ctx->arg_count==0 && (id==0x5649534553544F02ULL || id==0x5729033625EDA6F2ULL));
-        int value=id==0x5649534553544F02ULL ? mission : cutscene;
+        int value;
+        if (id==0x5649534553544F02ULL || id==0x5729033625EDA6F2ULL) {
+            assert(ctx->arg_count==0);
+            value=id==0x5649534553544F02ULL ? mission : cutscene;
+        } else {
+            assert(!mission && !cutscene);
+            const uint64_t first=0x1234567887654321ULL, second=male==1 ? 22 : 33;
+            if (id==0x6471F11FF69D8A77ULL) {
+                assert(!ctx->arg_count);
+                if (handle==-1) return VISE_ERR_UNAVAILABLE;
+                ctx->return_count=handle==-2 ? 1 : 2;
+                ctx->returns[0]=handle ? first : 0;
+                ctx->returns[1]=handle ? second : 0;
+                return VISE_OK;
+            }
+            assert(handle==1 && ctx->arg_count==2 && ctx->args[0]==first && ctx->args[1]==second);
+            if (id==0xD1F0E9882BD42914ULL) value=exists;
+            else if (id==0x566D8862467FF9E2ULL) { assert(exists==1); value=human; }
+            else { assert(id==0x8B7745B99260A055ULL && human==1 && exists==1); value=male; }
+        }
         if (value==-1) return VISE_ERR_UNAVAILABLE;
         if (value==-2) return VISE_OK; // no result
-        ctx->returns[0]=value;
+        ctx->returns[0]=0x100 | value; // Only the low byte of a bool is significant.
         ctx->return_count=1;
         return VISE_OK;
     };
@@ -97,6 +116,7 @@ int wmain(int argc,wchar_t **argv) {
     unsigned total=0,changed=0,available=0,roof=0;
     for (size_t i=1;i<std::size(negative);++i) assert(negative[i-1].id<negative[i].id);
     unsigned checks=0,roadChecks=0,mappedChecks=0;
+    unsigned maleHits=0,femaleHits=0,neutralHits=0;
     uint16_t global[3]{};
     for (const Bank &bank:banks) {
         uint16_t recent[3]{};
@@ -116,48 +136,62 @@ int wmain(int argc,wchar_t **argv) {
                 ++roof;
             }
             active=true;
-            for (auto originalTake:{0xffffffffu,0u,1u,2u,99u}) {
-                Request r(bank.voice,negative[i].id);
-                r.put(0x154,originalTake);
-                Request before=r;
-                assert(speech(pedOwner,r.bytes));
-                unsigned chosen=end;
-                for (unsigned j=bank.start;j<end;++j)
-                    if (takes[j].id==r.get(0x130) && takes[j].number==r.get(0x154)) chosen=j;
-                assert(chosen<end && r.get(0x154)>0);
-                const auto phrase=takes[chosen].phrase;
-                const bool car=chosen<general;
-                assert(!car || (negative[i].road && !lastCar));
-                for (auto prev:recent) assert(prev!=phrase);
-                // A phrase just used by someone else is only eligible if
-                // there is no locally and globally fresh general answer.
-                bool freshGeneral=false, freshMapped=false;
-                for (unsigned j=general;j<end;++j) {
-                    bool fresh=true;
-                    for (auto prev:global) fresh &= prev!=takes[j].phrase;
-                    for (auto prev:recent) fresh &= prev!=takes[j].phrase;
-                    freshGeneral |= fresh;
-                    freshMapped |= fresh && (negative[i].preferred & takes[j].pool);
-                }
-                if (freshMapped) {
-                    assert(negative[i].preferred & takes[chosen].pool);
-                    ++mappedChecks;
-                }
-                if (freshGeneral) for (auto prev:global) assert(prev!=phrase);
-                if (negative[i].road && bank.cars && !lastCar) {
-                    for (unsigned j=bank.start;j<general;++j) {
+            for (int sex:{1,0,-1}) {
+                male=sex;
+                SwitchToFiber(f);
+                const auto eligible=[sex](const Take &t){
+                    return t.address==Address::Any || (sex==1 && t.address==Address::Male) ||
+                           (sex==0 && t.address==Address::Female);
+                };
+                for (auto originalTake:{0xffffffffu,0u,1u,2u,99u}) {
+                    Request r(bank.voice,negative[i].id);
+                    r.put(0x154,originalTake);
+                    Request before=r;
+                    assert(speech(pedOwner,r.bytes));
+                    unsigned chosen=end;
+                    for (unsigned j=bank.start;j<end;++j)
+                        if (takes[j].id==r.get(0x130) && takes[j].number==r.get(0x154)) chosen=j;
+                    assert(chosen<end && r.get(0x154)>0);
+                    assert(eligible(takes[chosen]));
+                    maleHits+=takes[chosen].address==Address::Male;
+                    femaleHits+=takes[chosen].address==Address::Female;
+                    neutralHits+=sex==-1;
+                    const auto phrase=takes[chosen].phrase;
+                    const bool car=chosen<general;
+                    assert(!car || (negative[i].road && !lastCar));
+                    for (auto prev:recent) assert(prev!=phrase);
+                    // A phrase just used by someone else is only eligible if
+                    // there is no locally and globally fresh general answer.
+                    bool freshGeneral=false, freshMapped=false;
+                    for (unsigned j=general;j<end;++j) {
+                        if (!eligible(takes[j])) continue;
                         bool fresh=true;
                         for (auto prev:global) fresh &= prev!=takes[j].phrase;
                         for (auto prev:recent) fresh &= prev!=takes[j].phrase;
-                        if (fresh) { assert(car); ++roadChecks; break; }
+                        freshGeneral |= fresh;
+                        freshMapped |= fresh && (negative[i].preferred & takes[j].pool);
                     }
+                    if (freshMapped) {
+                        assert(negative[i].preferred & takes[chosen].pool);
+                        ++mappedChecks;
+                    }
+                    if (freshGeneral) for (auto prev:global) assert(prev!=phrase);
+                    if (negative[i].road && bank.cars && !lastCar) {
+                        for (unsigned j=bank.start;j<general;++j) {
+                            if (!eligible(takes[j])) continue;
+                            bool fresh=true;
+                            for (auto prev:global) fresh &= prev!=takes[j].phrase;
+                            for (auto prev:recent) fresh &= prev!=takes[j].phrase;
+                            if (fresh) { assert(car); ++roadChecks; break; }
+                        }
+                    }
+                    lastCar=car;
+                    for (int t=2;t>0;--t) { recent[t]=recent[t-1]; global[t]=global[t-1]; }
+                    recent[0]=global[0]=phrase;
+                    ++checks;
+                    before.put(0x130,r.get(0x130));before.put(0x154,r.get(0x154));
+                    assert(!std::memcmp(r.bytes,before.bytes,sizeof r.bytes));
                 }
-                lastCar=car;
-                for (int t=2;t>0;--t) { recent[t]=recent[t-1]; global[t]=global[t-1]; }
-                recent[0]=global[0]=phrase;
-                ++checks;
-                before.put(0x130,r.get(0x130));before.put(0x154,r.get(0x154));
-                assert(!std::memcmp(r.bytes,before.bytes,sizeof r.bytes));
             }
             ++changed;
         }
@@ -170,9 +204,38 @@ int wmain(int argc,wchar_t **argv) {
         for (uint32_t id:{0x9c023ecau,0x697b520fu,0x5d3af41eu,0x0d9b88d6u,0xa71c23b5u,0x4605a67au})
             Request(bank.voice,id).unchanged();
     }
-    assert(checks==total*5 && roadChecks>0 && mappedChecks>0);
+    assert(checks==total*15 && roadChecks>0 && mappedChecks>0);
+    assert(maleHits && femaleHits && neutralHits==total*5);
+    printf("PASS player switches: %u male-specific, %u female-specific, %u unknown player selections\n",maleHits,femaleHits,neutralHits);
     printf("PASS variety: %u selections, %u mapped checks, %u preferred car lines, no repeats within three replies per voice\n",checks,mappedChecks,roadChecks);
     assert(available==402 && total==113524 && changed==total && roof==181);
+    // Lose the handle or a native result just after playing as a known character.
+    const Bank *mixed=nullptr;
+    for (const auto &bank:banks) if (bank.voice==0x005046b0) mixed=&bank;
+    assert(mixed && mixed->other);
+    unsigned trigger=0;
+    while (trigger<std::size(negative) && !(mixed->mask[trigger/64]>>(trigger%64)&1)) ++trigger;
+    assert(trigger<std::size(negative));
+    for (int *state:{&handle,&exists,&human,&male}) {
+        for (int invalid:{0,-1,-2}) {
+            if (state==&male && !invalid) continue;
+            male=1;
+            SwitchToFiber(f);
+            *state=invalid;
+            SwitchToFiber(f);
+            for (int n=0;n<20;++n) {
+                Request r(mixed->voice,negative[trigger].id);
+                assert(speech(pedOwner,r.bytes));
+                bool neutral=false;
+                for (unsigned j=mixed->start;j<unsigned(mixed->start+mixed->cars+mixed->other);++j)
+                    if (takes[j].id==r.get(0x130) && takes[j].number==r.get(0x154))
+                        neutral=takes[j].address==Address::Any;
+                assert(neutral);
+            }
+            *state=1;
+        }
+    }
+    SwitchToFiber(f);
     auto replaced=[](){
         Request r;
         assert(speech(pedOwner,r.bytes) && r.get(0x130)!=0xad445f78);

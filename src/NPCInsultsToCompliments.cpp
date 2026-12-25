@@ -33,16 +33,17 @@ static void remember(std::atomic<uint64_t> &history, uint16_t phrase, bool car) 
         next=(uint64_t(uint32_t(old))<<16) | phrase | (car ? lastWasCar : 0);
     } while (!history.compare_exchange_weak(old,next,std::memory_order_relaxed));
 }
-static int choose(const Bank &bank, unsigned input, unsigned turn) {
+static int choose(const Bank &bank, unsigned input, Address player, unsigned turn) {
     const auto local=recent[&bank-banks].load(std::memory_order_relaxed);
     const auto global=heard.load(std::memory_order_relaxed);
     const bool preferCar=negative[input].road && !(local & lastWasCar);
     const unsigned general=bank.start+bank.cars;
-    // Five or more distinct general lines guarantee a choice after three skips.
+    // At least four neutral general lines guarantee a choice after three skips.
     // When other voices have used the remaining phrases, relax global recency.
     unsigned candidates[256], count=0;
     int best=-1;
     for (unsigned j=preferCar ? bank.start : general; j<general+bank.other; ++j) {
+        if (takes[j].address!=Address::Any && takes[j].address!=player) continue;
         const auto phrase=takes[j].phrase;
         if (contains(local,phrase)) continue;
         // Prefer fresh replies, then the mapped families, then a car-specific
@@ -73,7 +74,22 @@ static void writeField(uint8_t *request, size_t offset, uint32_t value) {
 }
 
 static std::atomic<uint32_t> enabled{1}, debug{0}, seed{0x59ac311u};
-static std::atomic<uint32_t> freeRoam{0};
+// One snapshot gates free roam and selects the current player's forms of address.
+static_assert(std::atomic<Address>::is_always_lock_free);
+static std::atomic<Address> audience{Address::Off};
+static Address samplePlayer() {
+    struct Ped { uint64_t first, second; };
+    const auto ped=game::invoke<Ped>(0x6471F11FF69D8A77ULL); // PLAYER_PED_ID
+    if (!(ped.first || ped.second) ||
+        !game::invoke<bool>(0xD1F0E9882BD42914ULL,ped) || // DOES_ENTITY_EXIST
+        !game::invoke<bool>(0x566D8862467FF9E2ULL,ped))   // IS_PED_HUMAN
+        return Address::Any;
+    game::Call male;
+    male.push(ped);
+    // An unavailable IS_PED_MALE result must never be interpreted as female.
+    if (!male.submit(0x8B7745B99260A055ULL) || !male.ctx.return_count) return Address::Any;
+    return (male.ctx.returns[0] & 255) ? Address::Male : Address::Female;
+}
 enum class Scope { Unknown, Mission, Cutscene, FreeRoam };
 static Scope sampleScope() {
     // Only sample on the script fiber. Missing results must never count as false.
@@ -127,7 +143,8 @@ static unsigned drain(Event *dest) {
 static bool selectSpeech(void *owner, uint8_t *r) {
     auto select=reinterpret_cast<Selector>(original);
     const bool active=enabled.load(std::memory_order_relaxed)!=0;
-    if (!r || !freeRoam.load(std::memory_order_relaxed) ||
+    const auto player=audience.load(std::memory_order_relaxed);
+    if (!r || player==Address::Off ||
         (!active && !debug.load(std::memory_order_relaxed))) return select(owner,r);
     const auto voice=readField<uint32_t>(r,0x1f0);
     auto bank=findBank(voice);
@@ -160,7 +177,7 @@ static bool selectSpeech(void *owner, uint8_t *r) {
         readField<uint64_t>(r,0x1d8)) {
         e.result=Special;
     } else {
-        e.output=choose(*bank,input,randomWord());
+        e.output=choose(*bank,input,player,randomWord());
         if (e.output<0) e.result=Missing;
         else {
             // Keep routing, listener, priority, volume and timing intact. Supply a
@@ -203,7 +220,8 @@ static void run() {
     bool initial=true;
     for (;;) {
         const auto scope=sampleScope();
-        freeRoam.store(scope==Scope::FreeRoam,std::memory_order_relaxed);
+        const auto player=scope==Scope::FreeRoam ? samplePlayer() : Address::Off;
+        const auto lastPlayer=audience.exchange(player,std::memory_order_relaxed);
         if (initial || previous!=scope) {
             switch (scope) {
                 case Scope::FreeRoam: logLine("NPC Insults to Compliments scope=free-roam"); break;
@@ -213,6 +231,11 @@ static void run() {
             }
             previous=scope;
             initial=false;
+        }
+        if (player!=lastPlayer && player!=Address::Off) {
+            logLine(player==Address::Male ? "NPC Insults to Compliments player=male" :
+                    player==Address::Female ? "NPC Insults to Compliments player=female" :
+                    "NPC Insults to Compliments player=unknown (neutral replies only)");
         }
         const auto on=enabled.load(), dbg=debug.load();
         if (on!=wasOn) notice(on?"NPC Insults to Compliments  语音替换已开启":"NPC Insults to Compliments  语音替换已关闭");

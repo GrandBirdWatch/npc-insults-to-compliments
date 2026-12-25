@@ -118,14 +118,15 @@ def build(banks, texts, named):
     assert set(targets.values()) == set(POOLS)
     picks = defaultdict(list)
     seen = set()
-    for v,k,i,key in table(here / 'Picks.tsv'):
+    for v,k,i,key,address in table(here / 'Picks.tsv'):
         v,k,i = int(v,16),int(k,16),int(i)
         assert v in civilians and k in targets
         pool = targets[k]
         assert 1 <= i <= banks[v][k] and (v,k,i) not in seen
         assert int(key,16) == subtitle_key(v,k,i) and texts[v,k,i].strip()
         seen.add((v,k,i))
-        picks[v].append((pool,k,i))
+        assert address in ('any','male','female')
+        picks[v].append((pool,k,i,address))
 
     entries, takes = [], []
     phrases = {}
@@ -136,12 +137,14 @@ def build(banks, texts, named):
         start = len(takes)
         choices = sorted((pick for pick in picks[v] if mask and (pick[0]!='car' or has_road)),
                          key=lambda x: (POOLS[x[0]],x[1],x[2]))
-        cars = sum(pool=='car' for pool,k,i in choices)
+        cars = sum(pool=='car' for pool,k,i,address in choices)
+        neutral = sum(pool!='car' and address=='any' for pool,k,i,address in choices)
+        assert not mask or neutral >= 4, f'Too few neutral responses in {v:08X}'
         assert not mask or len(choices)-cars >= 5, f'Too few responses in {v:08X}'
-        keys = [phrase(texts[v,k,i]) for pool,k,i in choices]
+        keys = [phrase(texts[v,k,i]) for pool,k,i,address in choices]
         assert len(set(keys)) == len(keys) and all(keys), f'Duplicate or empty reply in {v:08X}'
-        for (pool,k,i), key in zip(choices, keys):
-            takes.append((k,i,phrases.setdefault(key, len(phrases)+1)))
+        for (pool,k,i,address), key in zip(choices, keys):
+            takes.append((k,i,phrases.setdefault(key, len(phrases)+1),address))
         entries.append((v,mask,start,cars,len(choices)-cars))
     assert len(takes) < 65536 and all(c+o<256 for v,m,s,c,o in entries)
     def label(k):
@@ -157,10 +160,11 @@ def build(banks, texts, named):
             mask = sum(POOLS[p] for p in PREFERRED[groups[k]])
             emit(f'    {{0x{k:08X}u,"{label(k)}",{road},{mask}}},')
         emit('};')
-        emit('struct Take { uint32_t id; const char *name; uint8_t number; uint16_t phrase; uint8_t pool; };')
+        emit('enum class Address : uint8_t { Off, Any, Male, Female };')
+        emit('struct Take { uint32_t id; const char *name; uint8_t number; uint16_t phrase; uint8_t pool; Address address; };')
         emit('constexpr Take takes[] = {')
-        for k,i,phrase_id in takes:
-            emit(f'    {{0x{k:08X}u,"{label(k)}",{i},{phrase_id},{POOLS[targets[k]]}}},')
+        for k,i,phrase_id,address in takes:
+            emit(f'    {{0x{k:08X}u,"{label(k)}",{i},{phrase_id},{POOLS[targets[k]]},Address::{address.title()}}},')
         emit('};')
         emit('struct Bank { uint32_t voice; uint64_t mask[%d]; uint16_t start; uint8_t cars, other; };' % words)
         emit('constexpr Bank banks[] = {')
