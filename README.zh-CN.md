@@ -1,6 +1,6 @@
 # 路人不骂你，改夸你
 
-**NPC Insults to Compliments** · GTA VI 故事模式 · [English](README.md) · [更新说明](docs/releases/v0.2.1.md)
+**NPC Insults to Compliments** · GTA VI 故事模式 · [English](README.md) · [下载](https://github.com/GrandBirdWatch/npc-insults-to-compliments/releases) · [更新说明](docs/releases/v0.2.1.md)
 
 > **“好漂亮的车！你真有品味！”**
 >
@@ -8,11 +8,13 @@
 
 在 GTA VI 自由活动时，原本要骂你的路人和司机可能会改口夸你、谢你，甚至跟你表白。所有台词都取自说话人自己的游戏原声。模组只改语音，照样有人会追着你打。
 
+<img src="thankyou!.jpg" alt="玩家一脚踹上敞篷车的车头，游客却说“等等，真的吗？谢谢你！”" width="560">
+
 ## 安装
 
 需要 Windows x64、GTA VI **1.0.2.1** 故事模式、安装在游戏目录外的 [VODKA](https://github.com/skuza-oss/vodka)，以及适配该版本的 [VISE Windows Runner Bundle](https://github.com/letilav0/VISE/releases) **0.9.5 或更高版本**。
 
-1. 在 Releases 下载 **NPC-Insults-to-Compliments-0.2.1-Windows-x64.zip**，完整解压到游戏和 VODKA 目录以外。
+1. 从 [Releases](https://github.com/GrandBirdWatch/npc-insults-to-compliments/releases) 下载 **NPC-Insults-to-Compliments-0.2.1-Windows-x64.zip**，或从 [Actions](https://github.com/GrandBirdWatch/npc-insults-to-compliments/actions/workflows/checks.yml) 最近一次成功构建的附件里取出这个 ZIP。将它完整解压到游戏和 VODKA 目录以外。
 2. 退出游戏和 VODKA，双击 **Install NPC Insults to Compliments.cmd**，输入包含 `vodka.exe` 的文件夹路径。
 3. 启动故事模式，进入自由活动。打开 VODKA 目录下的 `vise.log`，搜索 `NPC Insults to Compliments 0.2.1 ready` 和 `scope=free-roam`。
 

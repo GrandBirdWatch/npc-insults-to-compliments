@@ -1,6 +1,6 @@
 # NPC Insults to Compliments
 
-GTA VI Story Mode · [简体中文](README.zh-CN.md) · [Release notes](docs/releases/v0.2.1.md)
+GTA VI Story Mode · [简体中文](README.zh-CN.md) · [Releases](https://github.com/GrandBirdWatch/npc-insults-to-compliments/releases) · [Release notes](docs/releases/v0.2.1.md)
 
 > **“Nice car. You’ve got great taste.”**
 >
@@ -8,11 +8,13 @@ GTA VI Story Mode · [简体中文](README.zh-CN.md) · [Release notes](docs/rel
 
 In GTA VI free roam, pedestrians and drivers who’d normally curse you out might compliment you, thank you or tell you they love you. They keep their original voices. They can still chase you down and kick your ass.
 
+<img src="thankyou!.jpg" alt="A player kicks the front of a convertible. The tourist replies, “Wait, really? Thank you!”" width="560">
+
 ## Install
 
 Requires Windows x64, GTA VI **1.0.2.1** story mode, [VODKA](https://github.com/skuza-oss/vodka) outside the game folder and a matching [VISE Windows runner bundle](https://github.com/letilav0/VISE/releases) **0.9.5 or later**.
 
-1. Download **NPC-Insults-to-Compliments-0.2.1-Windows-x64.zip** from Releases. Extract the full archive outside both the game and runner folders.
+1. Download **NPC-Insults-to-Compliments-0.2.1-Windows-x64.zip** from [Releases](https://github.com/GrandBirdWatch/npc-insults-to-compliments/releases) or find it inside the latest successful [Actions build](https://github.com/GrandBirdWatch/npc-insults-to-compliments/actions/workflows/checks.yml). Extract the full Windows ZIP outside both the game and runner folders.
 2. Close GTA VI and VODKA. Run **Install NPC Insults to Compliments.cmd** and enter the folder containing `vodka.exe`.
 3. Start story mode and enter free roam. Look for `NPC Insults to Compliments 0.2.1 ready` and `scope=free-roam` in the runner’s `vise.log`.
 

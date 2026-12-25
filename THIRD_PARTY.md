@@ -9,6 +9,8 @@ The reaction catalog contains identifiers, selection rules, counts and descripti
 No recorded speech, subtitle dictionaries or game archives are distributed.
 No affiliation with or endorsement from the game publisher or tool authors is implied.
 
+The gameplay screenshot in `thankyou!.jpg` illustrates the mod in use. The game's visual assets remain the property of their respective owners.
+
 MIT License
 
 Copyright (c) 2026 letilav0

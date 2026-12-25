@@ -13,7 +13,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 COMMON = {
     "README.md", "README.zh-CN.md", "THIRD_PARTY.md", "LICENSE", "VERSION",
-    "installer/Install.ps1", "Coverage.tsv",
+    "installer/Install.ps1", "Coverage.tsv", "thankyou!.jpg",
 }
 SOURCE = COMMON | {
     ".gitattributes", ".gitignore", ".github/workflows/checks.yml",
