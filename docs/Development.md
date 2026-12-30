@@ -14,9 +14,17 @@ The first command caches a SHA-256 pinned Zig 0.14.1 wheel under `build/`. The s
 ```powershell
 .\Setup.ps1 -Runner 'D:\VODKA'
 .\installer\Install.ps1 -Runner 'D:\VODKA' -Check
+.\Setup.ps1 -Runner 'D:\LarpMoreBetter-0.9.1'
+.\installer\Install.ps1 -Runner 'D:\LarpMoreBetter-0.9.1' -Check
+.\Setup.ps1 -Runner 'D:\tequila-win64'
+.\installer\Install.ps1 -Runner 'D:\tequila-win64' -Check
 ```
 
-For an update, supply `-Update` with `-Runner`. The installer checks the runner bundle and keeps the previous file alongside the plugin with a unique .bak suffix. A matching installation is left alone. The installer preserves the original plugin path for hot reload, including LoveNPC.asi. Use F4 → Extensions & Custom Menus → Reload Eligible Plugins and check the new ready line and scope in vise.log. The -Check switch verifies only the file on disk. If both files exist it stops so you can choose which one to keep.
+Select the external root containing `vise_core.dll` and exactly one runner executable. VODKA (`vodka.exe`) needs VISE 0.9.5+. Native LMB 0.9.1 (`larp.exe`) and Tequila Native PC (`tequila.exe`) use VISE 1.1.0+. The installer excludes Tequila's `native` and LMB's `bin` subfolders.
+
+The DLL tests use timestamp `0x6AF783D4` with mapped sizes `0x0B06D000` (VODKA), `0x0B545000` (native LMB) and `0x0B073000` (Tequila Native PC). They reject adjacent sizes and a mismatched timestamp. Installer tests simulate a locked plugin, a repeated update and a legacy `LoveNPC.asi` installation. Check that the previous copy remains intact after a failed replacement.
+
+For an update, supply `-Update` with `-Runner`. The installer checks the runner bundle and preserves the original plugin path for hot reload, including `LoveNPC.asi`. It backs up the previous file and skips an identical installation. If both names exist it stops. The `-Check` switch verifies only the file on disk. Use VISE's per-file watcher or a targeted reload of this plugin. If neither is available keep the working version. Confirm the current PID and loaded copy, then check the new ready line and scope in `vise.log`.
 
 ## Release checklist · 发布流程
 
@@ -48,7 +56,7 @@ python -B -X utf8 -m unittest discover -s tests -v
 .\Setup.ps1 -BuildOnly
 ```
 
-Review any changed counts in both test suites against the source inputs. The 0.2.4 fixtures cover 704 banks, 402 eligible voices, 677 contexts and 113,524 valid combinations. The tests simulate selection and state transitions. They cannot check the final game mix.
+Review any changed counts in both test suites against the source inputs. The 0.2.5 fixtures cover 704 banks, 402 eligible voices, 677 contexts and 113,524 valid combinations. The tests simulate selection and state transitions. They cannot check the final game mix.
 
 ## Diagnostics
 

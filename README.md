@@ -1,6 +1,6 @@
 # NPC Insults to Compliments
 
-GTA VI Story Mode · [简体中文](README.zh-CN.md) · [Releases](https://github.com/GrandBirdWatch/npc-insults-to-compliments/releases) · [Release notes](docs/releases/v0.2.4.md)
+GTA VI Story Mode · [简体中文](README.zh-CN.md) · [Releases](https://github.com/GrandBirdWatch/npc-insults-to-compliments/releases) · [Release notes](docs/releases/v0.2.5.md)
 
 > **“Nice car. You’ve got great taste.”**
 >
@@ -12,12 +12,18 @@ In GTA VI free roam, pedestrians and drivers who’d normally curse you out migh
 
 ## Install
 
-Requires Windows x64, GTA VI **1.0.2.1** story mode, [VODKA](https://github.com/skuza-oss/vodka) outside the game folder and a matching [VISE Windows runner bundle](https://github.com/letilav0/VISE/releases) **0.9.5 or later**.
+Requires Windows x64, GTA VI **1.0.2.1** story mode and [VISE](https://github.com/letilav0/VISE/releases) in an external runner. One plugin supports all three runners.
 
-1. Download **NPC-Insults-to-Compliments-0.2.4-Windows-x64.zip** from [Releases](https://github.com/GrandBirdWatch/npc-insults-to-compliments/releases) or find it inside the latest successful [Actions build](https://github.com/GrandBirdWatch/npc-insults-to-compliments/actions/workflows/checks.yml). Extract the full Windows ZIP outside both the game and runner folders.
-2. With the game running, open **Install NPC Insults to Compliments.cmd**. Enter the folder containing `vodka.exe` and confirm the backup if prompted. Updates keep the current plugin filename, including `LoveNPC.asi` for older installations.
-3. When other mods are idle, use **F4 → Extensions & Custom Menus → Reload Eligible Plugins**. This reloads all eligible plugins and resets the switches and recent replies.
-4. Check the new entries in `vise.log` for `NPC Insults to Compliments 0.2.4 ready` and `scope=free-roam`. The installer checks only the file on disk.
+| Runner | Minimum VISE | Select the folder containing |
+| --- | --- | --- |
+| [VODKA](https://github.com/skuza-oss/vodka) | 0.9.5 | `vodka.exe` and `vise_core.dll` |
+| Larp More Better 0.9.1 native | 1.1.0 | `larp.exe` and `vise_core.dll` |
+| Tequila Native PC | 1.1.0 | `tequila.exe` and `vise_core.dll` |
+
+1. Download **NPC-Insults-to-Compliments-0.2.5-Windows-x64.zip** from [Releases](https://github.com/GrandBirdWatch/npc-insults-to-compliments/releases) or find it inside the latest successful [Actions build](https://github.com/GrandBirdWatch/npc-insults-to-compliments/actions/workflows/checks.yml). Extract the full Windows ZIP outside both the game and runner folders.
+2. With the game running, open **Install NPC Insults to Compliments.cmd** and choose the external runner root shown above. Avoid Tequila’s `native` and LMB’s `bin` subfolders. Updates keep the current plugin filename, including `LoveNPC.asi`.
+3. With `enable_plugin_watch = true` in the active VISE session, VISE watches individual plugins. Otherwise use a targeted reload for this plugin only. If neither is available, keep the active version.
+4. Check the current session's `vise.log` for the new `NPC Insults to Compliments 0.2.5 ready` and `scope=free-roam` lines. Compare the active plugin copy against the new file when the release number is unchanged. The installer checks only the file on disk.
 
 Keep one active ASI. To roll back, rename the current file with a .bak suffix, restore the previous backup under the original filename, hot reload and check the log.
 
@@ -53,6 +59,6 @@ Each voice has at least four neutral replies outside traffic compliments. Select
 
 ## Build from source
 
-Extract **NPC-Insults-to-Compliments-0.2.4-source.zip** and run `.\Setup.ps1 -BuildOnly` in PowerShell 7.2+ with Python 3.11+ and pip. The script downloads and verifies Zig 0.14.1, builds the plugin and runs the DLL tests. Supply `-Zig 'D:\Tools\zig.exe'` for an offline build with your own Zig 0.14.1. See `docs/Development.md` in the source ZIP for packaging and diagnostics.
+Extract **NPC-Insults-to-Compliments-0.2.5-source.zip** and run `.\Setup.ps1 -BuildOnly` in PowerShell 7.2+ with Python 3.11+ and pip. The script downloads and verifies Zig 0.14.1, builds the plugin and runs the DLL tests. Supply `-Zig 'D:\Tools\zig.exe'` for an offline build with your own Zig 0.14.1. See `docs/Development.md` in the source ZIP for packaging and diagnostics.
 
 Unofficial single-player mod. Project code uses [GPL-3.0-only](LICENSE). See [third-party notices](THIRD_PARTY.md).

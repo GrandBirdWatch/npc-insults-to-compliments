@@ -1,6 +1,6 @@
 # 路人不骂你，改夸你
 
-**NPC Insults to Compliments** · GTA VI 故事模式 · [English](README.md) · [下载](https://github.com/GrandBirdWatch/npc-insults-to-compliments/releases) · [更新说明](docs/releases/v0.2.4.md)
+**NPC Insults to Compliments** · GTA VI 故事模式 · [English](README.md) · [下载](https://github.com/GrandBirdWatch/npc-insults-to-compliments/releases) · [更新说明](docs/releases/v0.2.5.md)
 
 > **“好漂亮的车！你真有品味！”**
 >
@@ -12,12 +12,18 @@
 
 ## 安装
 
-需要 Windows x64、GTA VI **1.0.2.1** 故事模式、安装在游戏目录外的 [VODKA](https://github.com/skuza-oss/vodka)，以及适配该版本的 [VISE Windows Runner Bundle](https://github.com/letilav0/VISE/releases) **0.9.5 或更高版本**。
+需要 Windows x64、GTA VI **1.0.2.1** 故事模式和安装在游戏目录外的 [VISE](https://github.com/letilav0/VISE/releases)。三种加载器共用一个插件。
 
-1. 从 [Releases](https://github.com/GrandBirdWatch/npc-insults-to-compliments/releases) 下载 **NPC-Insults-to-Compliments-0.2.4-Windows-x64.zip**，或从 [Actions](https://github.com/GrandBirdWatch/npc-insults-to-compliments/actions/workflows/checks.yml) 最近一次成功构建的附件里取出这个 ZIP。将它完整解压到游戏和 VODKA 目录以外。
-2. 保持游戏运行，双击 **Install NPC Insults to Compliments.cmd**，输入包含 `vodka.exe` 的文件夹路径。升级时按提示确认备份。安装器保留当前文件名，包括旧版的 `LoveNPC.asi`。
-3. 在其他插件空闲时按 **F4 → 扩展与自定义菜单 → 重新加载可用插件**（Reload Eligible Plugins）。这会重载所有符合条件的插件，并重置开关和近期回复记录。
-4. 在 VODKA 目录的 `vise.log` 中确认本次重载后出现 `NPC Insults to Compliments 0.2.4 ready` 和 `scope=free-roam`。文件校验只确认磁盘版本。
+| 加载器 | 最低 VISE 版本 | 选择同时包含以下文件的目录 |
+| --- | --- | --- |
+| [VODKA](https://github.com/skuza-oss/vodka) | 0.9.5 | `vodka.exe` 和 `vise_core.dll` |
+| 原生 Larp More Better 0.9.1 | 1.1.0 | `larp.exe` 和 `vise_core.dll` |
+| Tequila Native PC | 1.1.0 | `tequila.exe` 和 `vise_core.dll` |
+
+1. 从 [Releases](https://github.com/GrandBirdWatch/npc-insults-to-compliments/releases) 下载 **NPC-Insults-to-Compliments-0.2.5-Windows-x64.zip**，或从 [Actions](https://github.com/GrandBirdWatch/npc-insults-to-compliments/actions/workflows/checks.yml) 最近一次成功构建的附件里取出这个 ZIP。将它完整解压到游戏和外置加载器目录以外。
+2. 保持游戏运行，双击 **Install NPC Insults to Compliments.cmd**，按上表选择外置加载器根目录。不要选 Tequila 的 `native` 或 LMB 的 `bin` 子目录。升级时沿用已有插件文件名，包括旧版的 `LoveNPC.asi`。
+3. 当前 VISE 会话已启用 `enable_plugin_watch = true` 时，插件会按文件变化独立热载。否则只定向重载此插件。如两种方式均不可用，保留当前版本。
+4. 在外置加载器的 `vise.log` 中确认当前会话出现新的 `NPC Insults to Compliments 0.2.5 ready` 和 `scope=free-roam`。版本号相同时，还要比对已载入的副本与新成品。文件校验只确认磁盘版本。
 
 同一目录只保留一个活动 ASI。若需回退，先把当前文件改名为不以 `.asi` 结尾的备份，再将旧备份恢复到原文件名，重新热加载并核对日志。
 
@@ -53,6 +59,6 @@
 
 ## 从源码构建
 
-解压 **NPC-Insults-to-Compliments-0.2.4-source.zip**，使用 PowerShell 7.2+ 和带 pip 的 Python 3.11+，运行 `.\Setup.ps1 -BuildOnly`。脚本下载并校验 Zig 0.14.1，随后编译和测试插件。已有该版本的 Zig 时可加 `-Zig 'D:\Tools\zig.exe'` 离线构建。源码包内的 `docs/Development.md` 包含发布流程和日志说明。
+解压 **NPC-Insults-to-Compliments-0.2.5-source.zip**，使用 PowerShell 7.2+ 和带 pip 的 Python 3.11+，运行 `.\Setup.ps1 -BuildOnly`。脚本下载并校验 Zig 0.14.1，随后编译和测试插件。已有该版本的 Zig 时可加 `-Zig 'D:\Tools\zig.exe'` 离线构建。源码包内的 `docs/Development.md` 包含发布流程和日志说明。
 
 非官方单机模组。项目代码采用 [GPL-3.0-only](LICENSE)。另见[第三方声明](THIRD_PARTY.md)。

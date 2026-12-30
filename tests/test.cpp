@@ -13,6 +13,7 @@ static vise_key_fn key;
 static vise_script_fn script;
 static unsigned calls,events,unmatched;
 static bool reject,wrongBuild,blocked;
+static uint64_t mappedSize=0x0B06D000u;
 static void *mainFiber;
 static int mission,cutscene;
 static int handle=1,exists=1,human=1,male=1;
@@ -33,7 +34,7 @@ static vise_host_api_v1 fakeHost() {
     h.query_capability=[](void*,vise_str_view_t,int32_t *p){ *p=1; return VISE_OK; };
     h.is_menu_open=[](void*,int32_t *p){ *p=0; return VISE_OK; };
     h.target_image=[](void*,vise_target_image_info_v1 *i) {
-        i->base_address=0x140000000; i->image_size=184995840;
+        i->base_address=0x140000000; i->image_size=mappedSize;
         i->coff_timestamp=wrongBuild?1:1794606036;
         return VISE_OK;
     };
@@ -102,8 +103,20 @@ int wmain(int argc,wchar_t **argv) {
     auto shutdown=reinterpret_cast<vise_plugin_shutdown_fn>((void*)GetProcAddress(mod,"vise_plugin_shutdown"));
     assert(init && shutdown);
     vise_plugin_info_v1 info{};auto h=fakeHost();
-    wrongBuild=true;assert(init(&h,&info)==VISE_ERR_NOT_SUPPORTED && !speech);
-    wrongBuild=false;blocked=true;assert(init(&h,&info)==VISE_ERR_NOT_SUPPORTED && !speech);
+    for (const auto wrong:{0x0B06E000ull,0x0B544000ull,0x10B545000ull,
+                           0x0B072000ull,0x0B074000ull,0x10B073000ull}) {
+        mappedSize=wrong;
+        assert(init(&h,&info)==VISE_ERR_NOT_SUPPORTED && !speech && !key && !script);
+    }
+    for (const auto size:{0x0B06D000u,0x0B545000u,0x0B073000u}) {
+        mappedSize=size;
+        wrongBuild=true;assert(init(&h,&info)==VISE_ERR_NOT_SUPPORTED && !speech);
+        wrongBuild=false;blocked=true;assert(init(&h,&info)==VISE_ERR_NOT_SUPPORTED && !speech);
+        blocked=false;assert(init(&h,&info)==VISE_OK && speech && key && script);
+        shutdown(&h);
+        speech=nullptr;key=nullptr;script=nullptr;
+    }
+    printf("PASS mapped images: VODKA, native LMB and Tequila Native PC\n");
     blocked=false;assert(init(&h,&info)==VISE_OK && speech && key && script);
     assert(startsWith(info.name,"NPC Insults to Compliments") && info.name.len==sizeof("NPC Insults to Compliments")-1);
     assert(info.version.len==std::strlen(MOD_VERSION) && !std::memcmp(info.version.data,MOD_VERSION,info.version.len));

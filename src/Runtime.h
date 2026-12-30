@@ -53,6 +53,12 @@ template<class R, class... Args> R invoke(uint64_t hash, Args... args) {
 inline vise_target_image_info_v1 image{};
 inline vise_str_view_t view(const char *s) { return {s, std::strlen(s)}; }
 
+// Exact mapped sizes for GTA VI 1.0.2.1 under VODKA, native LMB and Tequila Native PC.
+inline constexpr bool supportedImage(uint32_t timestamp, uint64_t size) {
+    return timestamp == 0x6AF783D4u &&
+           (size == 0x0B06D000u || size == 0x0B545000u || size == 0x0B073000u);
+}
+
 inline bool available(const char *feature) {
     int32_t present{};
     return host->query_capability(host->ctx, view(feature), &present) == VISE_OK && present;
@@ -77,7 +83,7 @@ inline vise_status_t start(const vise_host_api_v1 *api, vise_plugin_info_v1 *inf
         return VISE_ERR_NOT_SUPPORTED;
     image.size = sizeof image;
     if (api->target_image(api->ctx, &image) != VISE_OK || !image.base_address ||
-        image.coff_timestamp != 1794606036u || image.image_size != 184995840u)
+        !supportedImage(image.coff_timestamp, image.image_size))
         return VISE_ERR_NOT_SUPPORTED;
 
     // VISE owns registrations, including rollback on a failed init.
