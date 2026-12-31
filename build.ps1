@@ -11,9 +11,11 @@ Set-Content -LiteralPath "$out/Version.h" -Value ('#define MOD_VERSION "' + $ver
 $flags = @('c++','-std=c++17','-fno-rtti','-fno-exceptions','-Wall','-Wextra','-I',"$PSScriptRoot/vendor/vise",'-I',"$PSScriptRoot/src",'-I',$out)
 & $zigExe @flags -O2 -shared "$PSScriptRoot/src/NPCInsultsToCompliments.cpp" -luser32 -s -o "$out/NPCInsultsToCompliments.dll"
 if ($LASTEXITCODE) { throw 'NPC Insults to Compliments compilation failed' }
+& $zigExe @flags -O2 -shared "$PSScriptRoot/src/Deactivate.cpp" -s -o "$out/Deactivate.asi"
+if ($LASTEXITCODE) { throw 'NPC Insults to Compliments deactivation build failed' }
 & $zigExe @flags -O1 -municode "$PSScriptRoot/tests/test.cpp" -o "$out/test.exe"
 if ($LASTEXITCODE) { throw 'Test compilation failed' }
-& "$out/test.exe" "$out/NPCInsultsToCompliments.dll"
+& "$out/test.exe" "$out/NPCInsultsToCompliments.dll" "$out/Deactivate.asi"
 if ($LASTEXITCODE) { throw 'NPC Insults to Compliments tests failed' }
 Copy-Item -LiteralPath "$out/NPCInsultsToCompliments.dll" -Destination "$out/NPCInsultsToCompliments.asi" -Force
 Get-FileHash -LiteralPath "$out/NPCInsultsToCompliments.asi"

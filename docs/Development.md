@@ -9,38 +9,31 @@ Use Windows x64 and PowerShell 7.2+. For automatic compiler setup use Python 3.1
 .\Setup.ps1 -BuildOnly -Zig 'D:\Tools\zig.exe'
 ```
 
-The first command caches a SHA-256 pinned Zig 0.14.1 wheel under `build/`. The second is an alternative for an existing Zig 0.14.1 installation. Both produce `build/NPCInsultsToCompliments.asi` after the mock VISE host loads and tests the DLL. Keep the game running during updates.
+The first command caches a SHA-256 pinned Zig 0.14.1 wheel under `build/`. The second uses an existing compiler. Both build the active and deactivation modules and exercise them in a mock VISE host.
 
-```powershell
-.\Setup.ps1 -Runner 'D:\VODKA'
-.\installer\Install.ps1 -Runner 'D:\VODKA' -Check
-.\Setup.ps1 -Runner 'D:\LarpMoreBetter-0.9.1'
-.\installer\Install.ps1 -Runner 'D:\LarpMoreBetter-0.9.1' -Check
-.\Setup.ps1 -Runner 'D:\tequila-win64'
-.\installer\Install.ps1 -Runner 'D:\tequila-win64' -Check
-```
+## Launcher selection and VISE
 
-Select the external root containing `vise_core.dll` and exactly one runner executable. VODKA (`vodka.exe`) needs VISE 0.9.5+. Native LMB 0.9.1 (`larp.exe`) and Tequila Native PC (`tequila.exe`) use VISE 1.1.0+. The installer excludes Tequila's `native` and LMB's `bin` subfolders.
+The 0.2.7 player installer targets GTA VI 1.0.2.1 with external VISE 1.1.0+ for Tequila Native PC and LMB, or VISE 0.9.5+ for VODKA and VODKA Continued. The expected image timestamp is `0x6AF783D4` and the mapped sizes are `0x0B073000` for Tequila, `0x0B545000` for LMB and `0x0B06D000` for VODKA. VISE checks the speech selector prologue before installing the hook.
 
-The DLL tests use timestamp `0x6AF783D4` with mapped sizes `0x0B06D000` (VODKA), `0x0B545000` (native LMB) and `0x0B073000` (Tequila Native PC). They reject adjacent sizes and a mismatched timestamp. Installer tests simulate a locked plugin, a repeated update and a legacy `LoveNPC.asi` installation. Check that the previous copy remains intact after a failed replacement.
+- `setup/launcher.py` is synchronized from `gta6mod/installer/launcher.py`. Both buttons list all detected launchers and request an explicit choice and confirmation. A supplied path is only a scan hint.
+- `installer/Install.ps1` checks the package, validates the chosen root, checks ownership and stages a replacement. The release tool embeds the manifest checksum. Run diagnostics from an extracted player ZIP with Windows PowerShell 5.1 and `.\installer\Install.ps1 -Action Check -Runner 'D:\Tequila'`. Both player buttons append to `Install.log` beside the BAT files. A checked `Backups` folder in that same directory holds verified previous ASIs. Scratch files stay in a per-run `Work-` directory. When the launcher is on another volume, the final atomic replacement uses a short-lived file beside the target.
+- `installer/previous.sha256` includes the verified 0.2.6 binary (`f217f5f21e92632e0ca0fafdddd88f6875b0b30bd5d1d6f724d4a0545ad9fc9f`). Upgrading an existing `LoveNPC.asi` preserves its filename. A fresh install uses `NPCInsultsToCompliments.asi`. Two files, an unknown hash or a linked destination stop the operation.
+- `installer/Session.ps1` distinguishes the launcher UI, the root wrapper and the actual `native\tequila.exe` process. Offline setup needs no session log. Live setup checks the image, process start, core path, bootstrap and watcher before writing. To restrict a run to an already verified game process, pass `-ExpectedProcessId` with that PID to `Install.bat`.
+- A live switch needs a newer mapped generation with the packaged hash and fresh plugin and VISE receipts in the same session. On failure the installer attempts recovery from the verified backup while that session is unchanged. Retain the transcript and backup if recovery cannot be verified. Never force a global reload.
+- VISE 1.2.2 can keep a plugin active after its watched file disappears. Live uninstall first switches to `src/Deactivate.cpp`, which checks the original selector bytes. The installer removes the watched file only after confirmation. Previous shadow copies may remain mapped.
 
-For an update, supply `-Update` with `-Runner`. The installer checks the runner bundle and preserves the original plugin path for hot reload, including `LoveNPC.asi`. It backs up the previous file and skips an identical installation. If both names exist it stops. The `-Check` switch verifies only the file on disk. Use VISE's per-file watcher or a targeted reload of this plugin. If neither is available keep the working version. Confirm the current PID and loaded copy, then check the new ready line and scope in `vise.log`.
+## Release workflow
 
-## Release checklist · 发布流程
+1. Update `VERSION`, `CHANGELOG.md` and `docs/releases/v<version>.md`. Check the source allowlist in `tools/release.py`. Both player READMEs link to the latest release. The release notes link directly to that version's Windows archive.
+2. Run `.\Release.ps1 -Draft` to verify the working tree. Inspect `dist/drafts/v<version>-<source hash prefix>/`. For the official build, run `.\Release.ps1` from a clean commit and inspect `dist/releases/v<version>/`. Both commands accept `-Zig`. A different output at the same destination stops the build.
+3. The script builds from the extracted source archive, runs the catalog and DLL tests, checks both packaged modules, then exercises the extracted BAT files with Windows PowerShell 5.1. Local builds use the verified 0.2.6 archive when available. Without it, tests use the known deactivation module as a stand-in for a previous file.
+4. Review the actual ZIP contents and `SHA256SUMS.txt`. Use `Release-Notes.md` as the release body. Attach the Windows x64 ZIP, source ZIP and checksums to the matching tag. GitHub Actions uploads the build artifacts for review. Neither build command publishes to GitHub.
 
-1. 在独立 NPC Insults to Compliments Git 仓库修改 `VERSION`，同步两份 README 的版本与文件名，添加 `docs/releases/v<版本>.md`。新文件需核对 `tools/release.py` 的源码清单。提交前用 `git status` 和 `git diff --cached` 核对范围。
-2. 在干净的提交上运行以下命令。需要 Git、Python、PowerShell 7.2+ 和 Windows 自带的 Windows PowerShell 5.1。已有编译器可传 `-Zig`。
+## Verification scope
 
-```powershell
-.\Release.ps1
-```
+`tests/installer.ps1` covers offline installs in temporary layouts for each launcher, upgrades, repeat actions, uninstall, reinstall and failure paths. A separate copy substitutes process observations and watcher timing for session tests. These fixtures cannot establish a live binding or audible playback.
 
-3. 查看 `dist/releases/v<版本>/`。将 `Release-Notes.md` 的内容用作发布正文，附件选择 Windows-x64 ZIP、source ZIP 和 `SHA256SUMS.txt`。两个包应在同一个 Release 提供。旧版本输出和本机工具都不属于附件。
-4. 实机检查自由活动、任务、过场、热加载和两个快捷键。核对最终安装的版本与日志。确认发布时再将对应提交标记为 `v<版本>`。
-
-The script reads tracked files from HEAD, checks the exact source allowlist and assembles a stable source ZIP. It extracts that ZIP, checks the coverage report and selected takes, runs the compiler and DLL tests, then builds the player ZIP. It loads the packaged ASI again and tests Windows PowerShell installation, repeated installation, backup, upgrade and rejection of a corrupt package in a temporary runner. Both archives are verified before the output directory appears. Identical re-runs are allowed. Different files for the same version are preserved and the build stops. Move an unpublished draft aside or increment VERSION.
-
-GitHub Actions runs the same command on Windows and attaches the result to the workflow run. Download and extract the artifact before selecting the release attachments. The workflow has read-only repository permissions. It does not publish a release. A tag build verifies the tag against VERSION.
+The previous 0.2.6 Tequila upgrade on VISE 1.2.2 recorded a matching mapped hash, ready and reload receipts and free-roam scope. For each new build, record the current PID, original and backup hashes, new mapped path and hash, fresh receipts and other plugin hashes separately. Check speech during free roam and suppression during missions and cutscenes independently. Keep live uninstall separate from an authorized upgrade.
 
 ## Editing the catalog
 
@@ -56,7 +49,7 @@ python -B -X utf8 -m unittest discover -s tests -v
 .\Setup.ps1 -BuildOnly
 ```
 
-Review any changed counts in both test suites against the source inputs. The 0.2.5 fixtures cover 704 banks, 402 eligible voices, 677 contexts and 113,524 valid combinations. The tests simulate selection and state transitions. They cannot check the final game mix.
+Review any changed counts in both test suites against the source inputs. The catalog fixtures cover 704 banks, 402 eligible voices, 677 contexts and 113,524 valid combinations. The tests simulate selection and state transitions. They cannot check the final game mix.
 
 ## Diagnostics
 

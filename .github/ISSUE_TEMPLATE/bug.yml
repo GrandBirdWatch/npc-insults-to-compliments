@@ -1,0 +1,19 @@
+name: Bug report
+description: Report a problem with NPC Insults to Compliments
+body:
+  - type: input
+    attributes:
+      label: Mod, launcher, game and VISE versions
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: Include your steps and expected result. For dialogue, mention the player character, who spoke and what you heard.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Relevant installer or VISE messages
+      description: Remove personal information and local paths before sharing.
+      render: text

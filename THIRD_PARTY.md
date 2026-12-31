@@ -11,6 +11,8 @@ No affiliation with or endorsement from the game publisher or tool authors is im
 
 The gameplay screenshot in `thankyou!.jpg` illustrates the mod in use. The game's visual assets remain the property of their respective owners.
 
+The README navigation icons and release workflow adapt [Enhanced Trucks](https://github.com/GrandBirdWatch/enhanced-trucks/tree/f6d4fbf) under GPL-3.0-only. The cover is an edited version of the supplied gameplay screenshot. Player setup runs on Windows PowerShell.
+
 MIT License
 
 Copyright (c) 2026 letilav0
@@ -32,3 +34,5 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+The Windows archive bundles the [CPython 3.12.10 embedded distribution](https://www.python.org/downloads/release/python-31210/). Its license is included in `setup/python/LICENSE.txt`.

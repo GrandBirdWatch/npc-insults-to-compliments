@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="118" viewBox="0 0 1200 118" role="img" aria-labelledby="title">
+  <title id="title">NPC Insults to Compliments · GTA VI Story Mode</title>
+  <rect width="1200" height="118" fill="#181d20"/>
+  <g transform="translate(38 26) skewX(-10)">
+    <path fill="#ffb539" d="M0 10Q0 0 10 0H72Q82 0 82 10V45Q82 55 72 55H31L11 70V55H10Q0 55 0 45Z"/>
+    <path fill="#181d20" d="M41 45L21 26C11 12 32 3 41 17C50 3 71 12 61 26Z"/>
+  </g>
+  <g font-family="Arial,Helvetica,sans-serif" font-weight="900" fill="#fff6e5">
+    <g transform="translate(141 78) skewX(-10)" font-size="52" letter-spacing="-1">
+      <text textLength="324" lengthAdjust="spacingAndGlyphs">NPC INSULTS</text>
+      <text x="343" textLength="71" lengthAdjust="spacingAndGlyphs">TO</text>
+      <text x="433" fill="#ffb539" textLength="365" lengthAdjust="spacingAndGlyphs">COMPLIMENTS</text>
+    </g>
+    <path stroke="#596062" stroke-width="2" d="M977 28L966 90"/>
+    <text x="995" y="56" font-size="31" letter-spacing="2">GTA VI</text>
+    <text x="996" y="84" font-size="17" letter-spacing="2" fill="#ffb539">STORY MODE</text>
+  </g>
+  <path fill="#ffb539" d="M1152 0H1170L1148 118H1130ZM1182 0H1200L1178 118H1160Z"/>
+</svg>

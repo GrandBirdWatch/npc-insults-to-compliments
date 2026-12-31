@@ -1,64 +1,48 @@
-# NPC Insults to Compliments
+<p align="center"><b>English</b>　/　<a href="README.zh-CN.md">简体中文</a></p>
 
-GTA VI Story Mode · [简体中文](README.zh-CN.md) · [Releases](https://github.com/GrandBirdWatch/npc-insults-to-compliments/releases) · [Release notes](docs/releases/v0.2.5.md)
+<p align="center">
+  <img src="docs/brand/npc-insults-to-compliments.svg" width="100%" alt="NPC Insults to Compliments · GTA VI Story Mode"><br>
+  <a href="thankyou!.jpg"><img src="docs/images/no-more-insults.png" width="100%" alt="No more insults. You kick a convertible. The tourist says, “Wait, really? Thank you!”"></a>
+</p>
 
-> **“Nice car. You’ve got great taste.”**
->
-> — The guy you just pulled out of it
+<p align="center">
+  Kick a car. Get a thank-you. Pull the driver out. Get a compliment.<br>
+  In free roam, pedestrians and drivers can trade insults for compliments, thanks or a little flirting.
+</p>
 
-In GTA VI free roam, pedestrians and drivers who’d normally curse you out might compliment you, thank you or tell you they love you. They keep their original voices. They can still chase you down and kick your ass.
+<p align="center">
+  <a href="#install"><img src="docs/brand/install.svg" width="29%" alt="Get started"></a>
+  &nbsp;
+  <a href="#controls"><img src="docs/brand/controls.svg" width="29%" alt="How to play"></a>
+</p>
 
-<img src="thankyou!.jpg" alt="A player kicks the front of a convertible. The tourist replies, “Wait, really? Thank you!”" width="560">
+<a name="install"></a>
 
-## Install
+## Download and install
 
-Requires Windows x64, GTA VI **1.0.2.1** story mode and [VISE](https://github.com/letilav0/VISE/releases) in an external runner. One plugin supports all three runners.
+You’ll need 64-bit Windows, GTA VI 1.0.2.1 Story Mode and [VISE](https://github.com/letilav0/VISE/releases). The mod installer works offline.
 
-| Runner | Minimum VISE | Select the folder containing |
-| --- | --- | --- |
-| [VODKA](https://github.com/skuza-oss/vodka) | 0.9.5 | `vodka.exe` and `vise_core.dll` |
-| Larp More Better 0.9.1 native | 1.1.0 | `larp.exe` and `vise_core.dll` |
-| Tequila Native PC | 1.1.0 | `tequila.exe` and `vise_core.dll` |
-
-1. Download **NPC-Insults-to-Compliments-0.2.5-Windows-x64.zip** from [Releases](https://github.com/GrandBirdWatch/npc-insults-to-compliments/releases) or find it inside the latest successful [Actions build](https://github.com/GrandBirdWatch/npc-insults-to-compliments/actions/workflows/checks.yml). Extract the full Windows ZIP outside both the game and runner folders.
-2. With the game running, open **Install NPC Insults to Compliments.cmd** and choose the external runner root shown above. Avoid Tequila’s `native` and LMB’s `bin` subfolders. Updates keep the current plugin filename, including `LoveNPC.asi`.
-3. With `enable_plugin_watch = true` in the active VISE session, VISE watches individual plugins. Otherwise use a targeted reload for this plugin only. If neither is available, keep the active version.
-4. Check the current session's `vise.log` for the new `NPC Insults to Compliments 0.2.5 ready` and `scope=free-roam` lines. Compare the active plugin copy against the new file when the release number is unchanged. The installer checks only the file on disk.
-
-Keep one active ASI. To roll back, rename the current file with a .bak suffix, restore the previous backup under the original filename, hot reload and check the log.
-
-## Controls
-
-| Shortcut | Function | Default |
-| --- | --- | --- |
-| Ctrl + F7 | Switch between friendly and original speech | Friendly |
-| Ctrl + F8 | Log speech selections in `vise.log` | Off |
-
-## How replies are selected
-
-The original reaction category determines which families of replies get priority. Subtitle review applies only to replacement recordings from the same voice.
-
-| Reaction | Preferred replies |
+| Launcher | Minimum VISE version |
 | --- | --- |
-| Road rage and traffic | Car compliments, praise, thanks |
-| Insults and retorts | Affection, praise, thanks |
-| Refusals and protests | Affection, greetings, offers of help |
-| Street complaints | Praise, greetings, encouragement |
-| Fear, pain and pleading | Thanks, reassurance, encouragement |
-| Taunts and threats | Affection, praise, agreement |
+| Tequila Native PC, LMB | 1.1.0 |
+| VODKA, VODKA Continued | 0.9.5 |
 
-Replies follow the character you control. You’ll hear “mami” only when playing a woman and “papi” only when playing a man. “Sweetie” works for both. While the player character is unavailable, only neutral replies can play.
+1. **[Get the Windows player ZIP](https://github.com/GrandBirdWatch/npc-insults-to-compliments/releases/latest)**. Under Assets, choose the file ending in `-Windows-x64.zip`.
+2. Right-click the ZIP and choose **Extract All**. Pick a folder outside the game and launcher folders. Keep it for [uninstalling](#uninstall).
+3. Double-click **Install.bat**. Choose a launcher with the arrow keys or its number and press Enter. Check the folder, type **Y** and press Enter to confirm. Wait for **DONE**.
 
-Each voice has at least four neutral replies outside traffic compliments. Selection skips its last three replies and prefers wording other speakers haven't just used. A driver never gets two car compliments in a row. If preferred families run out of fresh lines, another friendly reply from that voice fills in.
+**Updating?** Extract the new ZIP and double-click **Install.bat** inside.
 
-## What changes
+<a name="controls"></a>
 
-- [677 reaction categories](Coverage.tsv) across 402 civilian voices cover road rage, insults, refusals, threats, panic, pain and pleas for mercy. Entire categories change, including milder variations.
-- Replacement pauses during missions and cutscenes. Population types and voice-bank checks identify civilians. Shared voices can lead to mistakes.
-- Everyday greetings and conversations generally stay intact. Unclassified lines, direct audio and rejected substitutions may still play unchanged. AI behavior, animations and facial expressions stay the same.
+## How to play
 
-## Build from source
+It’s on by default. Try climbing onto a car in traffic. The driver might tell you they love you, then get out and throw a punch. NPCs keep their own voices and behavior.
 
-Extract **NPC-Insults-to-Compliments-0.2.5-source.zip** and run `.\Setup.ps1 -BuildOnly` in PowerShell 7.2+ with Python 3.11+ and pip. The script downloads and verifies Zig 0.14.1, builds the plugin and runs the DLL tests. Supply `-Zig 'D:\Tools\zig.exe'` for an offline build with your own Zig 0.14.1. See `docs/Development.md` in the source ZIP for packaging and diagnostics.
+Press <kbd>Ctrl</kbd> + <kbd>F7</kbd> to switch between friendly and original replies. The mod pauses during missions and cutscenes.
 
-Unofficial single-player mod. Project code uses [GPL-3.0-only](LICENSE). See [third-party notices](THIRD_PARTY.md).
+<a name="uninstall"></a>
+
+## Uninstall
+
+Double-click **Uninstall.bat** in the extracted folder. Select the launcher, check the folder and enter **Y** to confirm. Wait for **DONE**.

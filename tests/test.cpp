@@ -6,6 +6,7 @@
 #include <windows.h>
 #include <vise.h>
 #include "Catalog.inc"
+#include "SpeechSelector.h"
 #include "Version.h"
 using Select = bool (*)(void *,uint8_t *);
 static Select speech;
@@ -96,8 +97,36 @@ struct Request {
         assert(speech(owner,bytes) && !std::memcmp(bytes,before.bytes,sizeof bytes));
     }
 };
+static void testDeactivation(const wchar_t *path) {
+    auto mod = LoadLibraryW(path);
+    assert(mod);
+    auto stop = reinterpret_cast<vise_plugin_entry_fn>((void*)GetProcAddress(mod, "vise_plugin_init"));
+    assert(stop);
+    uint8_t selector[sizeof reactions::entryBytes]{};
+    auto host = fakeHost();
+    host.ctx = selector;
+    host.target_image = [](void *ctx, vise_target_image_info_v1 *image) {
+        image->base_address = reinterpret_cast<uintptr_t>(ctx) - reactions::selectorRva;
+        image->image_size = 0x0B073000u;
+        image->coff_timestamp = 0x6AF783D4u;
+        return VISE_OK;
+    };
+    host.register_hook = nullptr;
+    host.register_script = nullptr;
+    host.register_key = nullptr;
+    host.log = [](void*, vise_log_level_t, vise_str_view_t message) {
+        assert(startsWith(message, "NPC Insults to Compliments " MOD_VERSION " stopped | stock selector restored"));
+    };
+    vise_plugin_info_v1 info{};
+    assert(stop(&host, &info) == VISE_ERR_UNAVAILABLE);
+    std::memcpy(selector, reactions::entryBytes, sizeof selector);
+    assert(stop(&host, &info) == VISE_OK);
+    FreeLibrary(mod);
+    puts("PASS deactivation requires restored selector bytes and registers no callbacks");
+}
 int wmain(int argc,wchar_t **argv) {
-    assert(argc==2);
+    assert(argc==3);
+    testDeactivation(argv[2]);
     auto mod=LoadLibraryW(argv[1]); assert(mod);
     auto init=reinterpret_cast<vise_plugin_entry_fn>((void*)GetProcAddress(mod,"vise_plugin_init"));
     auto shutdown=reinterpret_cast<vise_plugin_shutdown_fn>((void*)GetProcAddress(mod,"vise_plugin_shutdown"));

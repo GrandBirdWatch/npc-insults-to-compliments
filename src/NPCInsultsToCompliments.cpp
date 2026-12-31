@@ -1,4 +1,5 @@
 #include "Runtime.h"
+#include "SpeechSelector.h"
 #include "Version.h"
 #include <atomic>
 #include <iterator>
@@ -57,11 +58,6 @@ static int choose(const Bank &bank, unsigned input, Address player, unsigned tur
     return count ? int(candidates[turn%count]) : -1;
 }
 
-// Live request at the variation selector, after the engine resolves the speaker.
-// The smaller script-native speech request has a different layout.
-constexpr uintptr_t selectorRva=0x02a9cd10;
-constexpr uint8_t entryBytes[]={0x41,0x57,0x41,0x56,0x41,0x55,0x41,0x54,0x56,0x57,
-                                0x55,0x53,0x48,0x81,0xec,0xe8,0x00,0x00,0x00};
 using Selector = bool (*)(void *, uint8_t *);
 static void *original{};
 template<class T> static T readField(const uint8_t *request, size_t offset) {
