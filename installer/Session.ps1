@@ -48,12 +48,11 @@ function Get-Binding($Target) {
     $logFile = Get-PlainItem (Join-Path $root 'vise.log')
     $start = $proc.StartTime.ToUniversalTime()
     $log = Get-Content -LiteralPath $logFile.FullName -Raw -Encoding UTF8
-    $banner = "vise_core bootstrap started; version=$($Target.Version); root=$root"
     if (!$log) { throw 'Waiting for the current VISE session log. Try again when the game is ready.' }
     $batch = $log.LastIndexOf('vise_core bootstrap started', [StringComparison]::OrdinalIgnoreCase)
     if ($batch -lt 0 -or $logFile.LastWriteTimeUtc -lt $start) { throw 'Could not verify the current VISE log batch.' }
     $log = $log.Substring($batch)
-    if (($log -split "\r?\n",2)[0].Trim() -ine $banner -or
+    if (($log -split "\r?\n",2)[0].Trim() -notmatch ('^vise_core bootstrap started;[^\r\n]*\broot=' + [regex]::Escape($root) + '$') -or
         $log -match 'vise_core shutdown|loaded config [^\r\n]*enable_plugin_watch=false\b') {
         throw 'No active VISE watcher for the latest session. The installed plugin was preserved.'
     }

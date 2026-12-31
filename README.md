@@ -22,10 +22,7 @@
 
 You’ll need 64-bit Windows, GTA VI 1.0.2.1 Story Mode and [VISE](https://github.com/letilav0/VISE/releases). The mod installer works offline.
 
-| Launcher | Minimum VISE version |
-| --- | --- |
-| Tequila Native PC, LMB | 1.1.0 |
-| VODKA, VODKA Continued | 0.9.5 |
+Works with Tequila Native PC, LMB, VODKA and VODKA Continued with VISE.
 
 1. **[Get the Windows player ZIP](https://github.com/GrandBirdWatch/npc-insults-to-compliments/releases/latest)**. Under Assets, choose the file ending in `-Windows-x64.zip`.
 2. Right-click the ZIP and choose **Extract All**. Pick a folder outside the game and launcher folders. Keep it for [uninstalling](#uninstall).

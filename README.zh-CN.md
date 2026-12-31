@@ -22,10 +22,7 @@
 
 需要 64 位 Windows、GTA VI 1.0.2.1 故事模式和 [VISE](https://github.com/letilav0/VISE/releases)。模组安装过程无需联网。
 
-| 启动器 | 最低 VISE 版本 |
-| --- | --- |
-| Tequila 原生 PC 版、LMB | 1.1.0 |
-| VODKA、VODKA Continued | 0.9.5 |
+支持搭载 VISE 的 Tequila 原生 PC 版、LMB、VODKA 和 VODKA Continued。
 
 1. **[下载 Windows 玩家包](https://github.com/GrandBirdWatch/npc-insults-to-compliments/releases/latest)**，在附件里选以 `-Windows-x64.zip` 结尾的文件。
 2. 右键选择「全部解压」，放在游戏和启动器目录之外。保留这个文件夹，方便以后[卸载](#uninstall)。

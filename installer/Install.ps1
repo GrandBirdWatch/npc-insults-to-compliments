@@ -105,17 +105,15 @@ function Get-Runner([string]$Path) {
     if ($families[0] -eq 'LMB') { $required += 'larp_runtime.dll' }
     foreach ($file in $required) { $null = Get-PlainItem (Join-Path $root $file) }
     $bundle = Get-Content -LiteralPath (Join-Path $root 'vise-bundle.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-    $min = if ($families[0] -eq 'VODKA') { [version]'0.9.5' } else { [version]'1.1.0' }
-    if ($bundle.target_build -ne '1.0.2.1' -or $bundle.platform -ne 'windows-x64' -or
-        [version]$bundle.version -lt $min) {
-        throw "Expected VISE $min or later for Windows x64 and GTA VI 1.0.2.1."
+    if ($bundle.target_build -ne '1.0.2.1' -or $bundle.platform -ne 'windows-x64') {
+        throw 'Expected a Windows x64 VISE installation for GTA VI 1.0.2.1.'
     }
     $plugins = Get-PlainItem (Join-Path $root 'plugins') -Directory -Optional
     if ($plugins) { $null = Get-PlainItem (Join-Path $plugins.FullName '.vise-hot') -Directory -Optional }
     [pscustomobject]@{
         Label = if ($families[0] -eq 'Tequila') { 'Tequila Native PC' }
                 elseif ($variants -like 'vodka-continued*') { 'VODKA Continued' } else { $families[0] }
-        Root = $root; Family = $families[0]; Version = [string]$bundle.version
+        Root = $root; Family = $families[0]
         Plugins = Join-Path $root 'plugins'; PluginsPresent = $null -ne $plugins
     }
 }
@@ -221,7 +219,7 @@ function Invoke-Setup($Target, $Manifest) {
     if ($before -and $old -and !$before.Generation) {
         throw 'The installed LoveNPC file has no confirmed mapping in the current game session.'
     }
-    Write-Host "  $root  (VISE $($Target.Version))"
+    Write-Host "  $root"
     if ($Action -eq 'Check' -or ($Action -eq 'Install' -and $old -eq $Manifest.plugin)) {
         if ($old -ne $Manifest.plugin) { throw 'LoveNPC is missing or differs from this package.' }
         if ($before -and $before.Log -notmatch "NPC Insults to Compliments $([regex]::Escape($Manifest.version)) ready") {

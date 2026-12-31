@@ -19,7 +19,7 @@ function Make-Runner($root, $exe='tequila.exe') {
     if ($exe -like 'larp*') { $null = New-Item -ItemType File -Path "$root/larp_runtime.dll" }
     $null = New-Item -ItemType File -Path "$root/$exe",
         "$root/xinput1_4.dll","$root/vise_core.dll","$root/plugins/other.asi"
-    @{ version='1.2.2'; platform='windows-x64'; target_build='1.0.2.1' } |
+    @{ platform='windows-x64'; target_build='1.0.2.1' } |
         ConvertTo-Json | Set-Content -LiteralPath "$root/vise-bundle.json"
 }
 $env:TEMP = $env:TMP = (New-Item -ItemType Directory -Path "$Sandbox/Outside").FullName
